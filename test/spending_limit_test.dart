@@ -28,26 +28,17 @@ void main() {
 
   group('Add Spending Limit', () {
     test('should add a spending limit', () {
-      service.addSpendingLimit(
-        spendingLimit: spendingLimit,
-      );
+      service.addSpendingLimit(spendingLimit: spendingLimit);
 
       expect(service.viewAllSpendingLimits().length, 1);
-      expect(
-        service.viewAllSpendingLimits().first.name,
-        'Food Budget',
-      );
+      expect(service.viewAllSpendingLimits().first.name, 'Food Budget');
     });
 
     test('should not add a duplicate spending limit', () {
-      service.addSpendingLimit(
-        spendingLimit: spendingLimit,
-      );
+      service.addSpendingLimit(spendingLimit: spendingLimit);
 
       expect(
-        () => service.addSpendingLimit(
-          spendingLimit: spendingLimit,
-        ),
+        () => service.addSpendingLimit(spendingLimit: spendingLimit),
         throwsException,
       );
     });
@@ -64,9 +55,7 @@ void main() {
       );
 
       expect(
-        () => service.addSpendingLimit(
-          spendingLimit: invalidLimit,
-        ),
+        () => service.addSpendingLimit(spendingLimit: invalidLimit),
         throwsException,
       );
     });
@@ -83,9 +72,7 @@ void main() {
       );
 
       expect(
-        () => service.addSpendingLimit(
-          spendingLimit: invalidLimit,
-        ),
+        () => service.addSpendingLimit(spendingLimit: invalidLimit),
         throwsException,
       );
     });
@@ -102,9 +89,7 @@ void main() {
       );
 
       expect(
-        () => service.addSpendingLimit(
-          spendingLimit: invalidLimit,
-        ),
+        () => service.addSpendingLimit(spendingLimit: invalidLimit),
         throwsException,
       );
     });
@@ -112,9 +97,7 @@ void main() {
     test('should record creation date and time', () {
       final before = DateTime.now();
 
-      service.addSpendingLimit(
-        spendingLimit: spendingLimit,
-      );
+      service.addSpendingLimit(spendingLimit: spendingLimit);
 
       final after = DateTime.now();
 
@@ -130,9 +113,7 @@ void main() {
 
   group('Update Spending Limit', () {
     test('should update spending limit information', () {
-      service.addSpendingLimit(
-        spendingLimit: spendingLimit,
-      );
+      service.addSpendingLimit(spendingLimit: spendingLimit);
 
       final updatedLimit = SpendingLimit(
         id: 1,
@@ -146,19 +127,11 @@ void main() {
 
       final oldUpdatedAt = spendingLimit.updatedAt;
 
-      service.updateSpendingLimit(
-        newSpendingLimit: updatedLimit,
-      );
+      service.updateSpendingLimit(newSpendingLimit: updatedLimit);
 
-      expect(
-        service.viewAllSpendingLimits().first.name,
-        'Lunch Budget',
-      );
+      expect(service.viewAllSpendingLimits().first.name, 'Lunch Budget');
 
-      expect(
-        service.getLimitAmount(spendingLimitId: 1),
-        200,
-      );
+      expect(service.getLimitAmount(spendingLimitId: 1), 200);
 
       expect(
         spendingLimit.updatedAt.isAfter(oldUpdatedAt) ||
@@ -169,17 +142,13 @@ void main() {
 
     test('should not update a spending limit that does not exist', () {
       expect(
-        () => service.updateSpendingLimit(
-          newSpendingLimit: spendingLimit,
-        ),
+        () => service.updateSpendingLimit(newSpendingLimit: spendingLimit),
         throwsException,
       );
     });
 
     test('should not update with an empty name', () {
-      service.addSpendingLimit(
-        spendingLimit: spendingLimit,
-      );
+      service.addSpendingLimit(spendingLimit: spendingLimit);
 
       final invalidLimit = SpendingLimit(
         id: 1,
@@ -192,9 +161,7 @@ void main() {
       );
 
       expect(
-        () => service.updateSpendingLimit(
-          newSpendingLimit: invalidLimit,
-        ),
+        () => service.updateSpendingLimit(newSpendingLimit: invalidLimit),
         throwsException,
       );
     });
@@ -202,9 +169,7 @@ void main() {
 
   group('Remove Spending Limit', () {
     test('should remove a spending limit', () {
-      service.addSpendingLimit(
-        spendingLimit: spendingLimit,
-      );
+      service.addSpendingLimit(spendingLimit: spendingLimit);
 
       service.removeSpendingLimit(spendingLimitId: 1);
 
@@ -213,9 +178,7 @@ void main() {
 
     test('should not remove a missing spending limit', () {
       expect(
-        () => service.removeSpendingLimit(
-          spendingLimitId: 99,
-        ),
+        () => service.removeSpendingLimit(spendingLimitId: 99),
         throwsException,
       );
     });
@@ -223,49 +186,27 @@ void main() {
 
   group('Get Spending Limit Information', () {
     test('should return the limit amount', () {
-      service.addSpendingLimit(
-        spendingLimit: spendingLimit,
-      );
+      service.createSpendingLimit(spendingLimit: spendingLimit);
 
-      expect(
-        service.getLimitAmount(spendingLimitId: 1),
-        100,
-      );
+      expect(service.getLimitAmount(spendingLimitId: 1), 100);
     });
 
     test('should return the spending limit period', () {
-      service.addSpendingLimit(
-        spendingLimit: spendingLimit,
-      );
+      service.createSpendingLimit(spendingLimit: spendingLimit);
 
-      expect(
-        service
-            .getSpendingLimitPeriod(spendingLimitId: 1)
-            .inDays,
-        29,
-      );
+      expect(service.getSpendingLimitPeriod(spendingLimitId: 1).inDays, 29);
     });
 
     test('should return zero spending when there are no transactions', () {
-      service.addSpendingLimit(
-        spendingLimit: spendingLimit,
-      );
+      service.createSpendingLimit(spendingLimit: spendingLimit);
 
-      expect(
-        service.getSpentAmount(spendingLimitId: 1),
-        0,
-      );
+      expect(service.getSpentAmount(spendingLimitId: 1), 0);
     });
 
     test('should calculate spending from expense transactions', () {
-      service.addSpendingLimit(
-        spendingLimit: spendingLimit,
-      );
+      service.createSpendingLimit(spendingLimit: spendingLimit);
 
-      final wallet = Wallet(
-        name: 'My Wallet',
-        balance: 200,
-      );
+      final wallet = Wallet(name: 'My Wallet', balance: 200, currency: 'USD');
 
       service.transactions.add(
         Transaction(
@@ -279,21 +220,13 @@ void main() {
         ),
       );
 
-      expect(
-        service.getSpentAmount(spendingLimitId: 1),
-        30,
-      );
+      expect(service.getSpentAmount(spendingLimitId: 1), 30);
     });
 
     test('should return the remaining budget', () {
-      service.addSpendingLimit(
-        spendingLimit: spendingLimit,
-      );
+      service.createSpendingLimit(spendingLimit: spendingLimit);
 
-      final wallet = Wallet(
-        name: 'My Wallet',
-        balance: 200,
-      );
+      final wallet = Wallet(name: 'My Wallet', balance: 200, currency: 'USD');
 
       service.transactions.add(
         Transaction(
@@ -307,21 +240,13 @@ void main() {
         ),
       );
 
-      expect(
-        service.getRemainingAmount(spendingLimitId: 1),
-        70,
-      );
+      expect(service.getRemainingAmount(spendingLimitId: 1), 70);
     });
 
     test('should return overspending status when spending exceeds limit', () {
-      service.addSpendingLimit(
-        spendingLimit: spendingLimit,
-      );
+      service.createSpendingLimit(spendingLimit: spendingLimit);
 
-      final wallet = Wallet(
-        name: 'My Wallet',
-        balance: 200,
-      );
+      final wallet = Wallet(name: 'My Wallet', balance: 200, currency: 'USD');
 
       service.transactions.add(
         Transaction(
@@ -342,14 +267,9 @@ void main() {
     });
 
     test('should return underspending status when spending is below limit', () {
-      service.addSpendingLimit(
-        spendingLimit: spendingLimit,
-      );
+      service.createSpendingLimit(spendingLimit: spendingLimit);
 
-      final wallet = Wallet(
-        name: 'My Wallet',
-        balance: 200,
-      );
+      final wallet = Wallet(name: 'My Wallet', balance: 200, currency: 'USD');
 
       service.transactions.add(
         Transaction(
@@ -370,14 +290,9 @@ void main() {
     });
 
     test('should ignore transactions outside the spending period', () {
-      service.addSpendingLimit(
-        spendingLimit: spendingLimit,
-      );
+      service.createSpendingLimit(spendingLimit: spendingLimit);
 
-      final wallet = Wallet(
-        name: 'My Wallet',
-        balance: 200,
-      );
+      final wallet = Wallet(name: 'My Wallet', balance: 200, currency: 'USD');
 
       service.transactions.add(
         Transaction(
@@ -391,10 +306,7 @@ void main() {
         ),
       );
 
-      expect(
-        service.getSpentAmount(spendingLimitId: 1),
-        0,
-      );
+      expect(service.getSpentAmount(spendingLimitId: 1), 0);
     });
   });
 }

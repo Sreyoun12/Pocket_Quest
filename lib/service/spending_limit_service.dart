@@ -5,8 +5,8 @@ class SpendingLimitService {
   final List<SpendingLimit> spendingLimits = [];
   final List<Transaction> transactions = [];
 
-  // Add spending limit
-  void addSpendingLimit({required SpendingLimit spendingLimit}) {
+  // Create spending limit
+  void createSpendingLimit({required SpendingLimit spendingLimit}) {
     if (spendingLimit.id != null &&
         _findSpendingLimitOrNull(spendingLimit.id) != null) {
       throw Exception('Spending limit already exists!');
@@ -30,8 +30,7 @@ class SpendingLimitService {
 
   // Remove spending limit
   void removeSpendingLimit({required int spendingLimitId}) {
-    SpendingLimit? spendingLimit =
-        _findSpendingLimitOrNull(spendingLimitId);
+    SpendingLimit? spendingLimit = _findSpendingLimitOrNull(spendingLimitId);
 
     if (spendingLimit == null) {
       throw Exception('Spending limit not found!');
@@ -41,11 +40,10 @@ class SpendingLimitService {
   }
 
   // Update spending limit
-  void updateSpendingLimit({
-    required SpendingLimit newSpendingLimit,
-  }) {
-    SpendingLimit? oldSpendingLimit =
-        _findSpendingLimitOrNull(newSpendingLimit.id);
+  void updateSpendingLimit({required SpendingLimit newSpendingLimit}) {
+    SpendingLimit? oldSpendingLimit = _findSpendingLimitOrNull(
+      newSpendingLimit.id,
+    );
 
     if (oldSpendingLimit == null) {
       throw Exception('Spending limit not found!');
@@ -59,9 +57,7 @@ class SpendingLimitService {
       throw Exception('Limit amount must be greater than zero!');
     }
 
-    if (!newSpendingLimit.endDate.isAfter(
-      newSpendingLimit.startDate,
-    )) {
+    if (!newSpendingLimit.endDate.isAfter(newSpendingLimit.startDate)) {
       throw Exception('Invalid spending limit dates!');
     }
 
@@ -81,25 +77,19 @@ class SpendingLimitService {
   }
 
   // Get spending limit period
-  Duration getSpendingLimitPeriod({
-    required int spendingLimitId,
-  }) {
-    SpendingLimit? spendingLimit =
-        _findSpendingLimitOrNull(spendingLimitId);
+  Duration getSpendingLimitPeriod({required int spendingLimitId}) {
+    SpendingLimit? spendingLimit = _findSpendingLimitOrNull(spendingLimitId);
 
     if (spendingLimit == null) {
       throw Exception('Spending limit not found!');
     }
 
-    return spendingLimit.endDate.difference(
-      spendingLimit.startDate,
-    );
+    return spendingLimit.endDate.difference(spendingLimit.startDate);
   }
 
   // Get limit amount
   double getLimitAmount({required int spendingLimitId}) {
-    SpendingLimit? spendingLimit =
-        _findSpendingLimitOrNull(spendingLimitId);
+    SpendingLimit? spendingLimit = _findSpendingLimitOrNull(spendingLimitId);
 
     if (spendingLimit == null) {
       throw Exception('Spending limit not found!');
@@ -110,8 +100,7 @@ class SpendingLimitService {
 
   // Calculate total spending
   double getSpentAmount({required int spendingLimitId}) {
-    SpendingLimit? spendingLimit =
-        _findSpendingLimitOrNull(spendingLimitId);
+    SpendingLimit? spendingLimit = _findSpendingLimitOrNull(spendingLimitId);
 
     if (spendingLimit == null) {
       throw Exception('Spending limit not found!');
@@ -136,36 +125,30 @@ class SpendingLimitService {
 
   // Calculate remaining budget
   double getRemainingAmount({required int spendingLimitId}) {
-    SpendingLimit? spendingLimit =
-        _findSpendingLimitOrNull(spendingLimitId);
+    SpendingLimit? spendingLimit = _findSpendingLimitOrNull(spendingLimitId);
 
     if (spendingLimit == null) {
       throw Exception('Spending limit not found!');
     }
 
-    double spent = getSpentAmount(
-      spendingLimitId: spendingLimitId,
-    );
+    double spent = getSpentAmount(spendingLimitId: spendingLimitId);
 
     return spendingLimit.limitAmount - spent;
   }
 
   // Get spending limit status
   SpendingLimitStatus getStatus({required int spendingLimitId}) {
-    SpendingLimit? spendingLimit =
-        _findSpendingLimitOrNull(spendingLimitId);
+    SpendingLimit? spendingLimit = _findSpendingLimitOrNull(spendingLimitId);
 
     if (spendingLimit == null) {
       throw Exception('Spending limit not found!');
     }
 
-    double spent = getSpentAmount(
-      spendingLimitId: spendingLimitId,
-    );
+    double spent = getSpentAmount(spendingLimitId: spendingLimitId);
 
     if (spent > spendingLimit.limitAmount) {
       spendingLimit.status = SpendingLimitStatus.overspending;
-    } else if (DateTime.now().isAfter(spendingLimit.endDate)) {
+    } else if (spent > spendingLimit.limitAmount) {
       spendingLimit.status = SpendingLimitStatus.completed;
     } else {
       spendingLimit.status = SpendingLimitStatus.underspending;
@@ -192,11 +175,7 @@ class SpendingLimitService {
       startDate.day,
     );
 
-    DateTime endDay = DateTime(
-      endDate.year,
-      endDate.month,
-      endDate.day,
-    );
+    DateTime endDay = DateTime(endDate.year, endDate.month, endDate.day);
 
     return !transactionDay.isBefore(startDay) &&
         !transactionDay.isAfter(endDay);

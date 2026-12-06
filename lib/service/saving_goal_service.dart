@@ -1,10 +1,17 @@
+import '../model/account.dart';
+import '../model/category.dart';
+import '../model/transaction.dart';
 import '../model/saving_goal.dart';
+import 'transaction_service.dart';
 
 class SavingGoalService {
+  final TransactionService transactionService;
   List<SavingGoal> goals = [];
 
-  // Add saving goal
-  void addSavingGoal({required SavingGoal goal}) {
+  SavingGoalService({required this.transactionService});
+
+  // Create saving goal
+  void createSavingGoal({required SavingGoal goal}) {
     // Check duplicate ID
     if (goal.id != null && getSavingGoalOrNull(goalId: goal.id) != null) {
       throw Exception('This goal already exists!');
@@ -16,13 +23,17 @@ class SavingGoalService {
     }
 
     // Check target amount
-    if (goal.targetAmount <= 0) {
+    if (!goal.targetAmount.isFinite || goal.targetAmount <= 0) {
       throw Exception('Target amount must be greater than 0!');
     }
 
     // Check current balance
-    if (goal.balance < 0 || goal.balance > goal.targetAmount) {
-      throw Exception('Current amount cannot be less than 0 or greater than target amount!');
+    if (!goal.balance.isFinite ||
+        goal.balance < 0 ||
+        goal.balance > goal.targetAmount) {
+      throw Exception(
+        'Current amount cannot be less than 0 or greater than target amount!',
+      );
     }
 
     // Check dates
@@ -35,6 +46,10 @@ class SavingGoalService {
 
   // Update saving goal
   void updateSavingGoal({required SavingGoal goal}) {
+    if (goal.id == null) {
+      throw Exception('Goal does not exist!');
+    }
+
     SavingGoal? oldGoal = getSavingGoalOrNull(goalId: goal.id);
 
     if (oldGoal == null) {
@@ -45,7 +60,7 @@ class SavingGoalService {
       throw Exception('Goal name must not be empty!');
     }
 
-    if (goal.targetAmount <= 0) {
+    if (!goal.targetAmount.isFinite || goal.targetAmount <= 0) {
       throw Exception('Target amount must be greater than 0!');
     }
 
@@ -75,6 +90,59 @@ class SavingGoalService {
       throw Exception('Goal does not exist!');
     }
 
+    if (!goal.balance.isFinite || goal.balance < 0) {
+      throw Exception('Goal has an invalid balance!');
+    }
+
+    if (goal.balance > 0) {
+      final contributions = transactionService.transactions
+          .where(
+            (transaction) =>
+                transaction.transactionType == TransactionType.transfer &&
+                identical(transaction.destination, goal),
+          )
+          .toList();
+
+      final contributedAmount = contributions.fold<double>(
+        0,
+        (total, transaction) => total + transaction.amount,
+      );
+
+      if (contributions.isEmpty || contributedAmount != goal.balance) {
+        throw Exception(
+          'Cannot refund this goal because its funding history does not match its balance!',
+        );
+      }
+
+      for (final contribution in contributions) {
+        if (!contribution.amount.isFinite ||
+            contribution.amount <= 0 ||
+            contribution.category.name.trim().isEmpty ||
+            identical(contribution.source, goal)) {
+          throw Exception(
+            'Cannot refund this goal because its funding history is invalid!',
+          );
+        }
+      }
+
+      for (final contribution in contributions) {
+        transactionService.addTransaction(
+          transaction: Transaction(
+            name: 'Refund: ${contribution.name}',
+            amount: contribution.amount,
+            transactionType: TransactionType.transfer,
+            category: contribution.category,
+            source: goal,
+            destination: contribution.source,
+          ),
+        );
+      }
+
+      if (goal.balance.abs() <= 0.0000001) {
+        goal.balance = 0;
+      }
+    }
+
     goals.remove(goal);
   }
 
@@ -101,11 +169,9 @@ class SavingGoalService {
     if (goal == null) {
       throw Exception('Goal does not exist!');
     }
-
     if (goal.balance >= goal.targetAmount) {
       return GoalStatus.complete;
     }
-
     if (DateTime.now().isAfter(goal.endDate)) {
       return GoalStatus.overdue;
     }
@@ -128,15 +194,19 @@ class SavingGoalService {
     return goal.endDate.difference(goal.startDate);
   }
 
-  // Deposit money into saving goal
-  void deposit({required int goalId, required double amount}) {
+  // Transfer money into saving goal
+  void addMoney({
+    required int goalId,
+    required double amount,
+    required Account source,
+  }) {
     SavingGoal? goal = getSavingGoalOrNull(goalId: goalId);
 
     if (goal == null) {
       throw Exception('Goal does not exist!');
     }
 
-    if (amount <= 0) {
+    if (!amount.isFinite || amount <= 0) {
       throw Exception('Deposit amount must be greater than 0!');
     }
 
@@ -148,26 +218,16 @@ class SavingGoalService {
       throw Exception('Amount is greater than the remaining target!');
     }
 
-    goal.balance += amount;
-  }
-
-  // Withdraw money from saving goal
-  void withdraw({required int goalId, required double amount}) {
-    SavingGoal? goal = getSavingGoalOrNull(goalId: goalId);
-
-    if (goal == null) {
-      throw Exception('Goal does not exist!');
-    }
-
-    if (amount <= 0) {
-      throw Exception('Amount must be greater than 0!');
-    }
-
-    if (goal.balance < amount) {
-      throw Exception('Not enough balance to withdraw!');
-    }
-
-    goal.balance -= amount;
+    transactionService.addTransaction(
+      transaction: Transaction(
+        name: 'Add money to ${goal.name}',
+        amount: amount,
+        transactionType: TransactionType.transfer,
+        category: Category(name: 'Saving Goal'),
+        source: source,
+        destination: goal,
+      ),
+    );
   }
 
   // Helper: Find saving goal

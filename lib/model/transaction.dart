@@ -1,11 +1,7 @@
 import 'account.dart';
 import 'category.dart';
 
-enum TransactionType {
-  income,
-  transfer,
-  expense,
-}
+enum TransactionType { income, transfer, expense }
 
 class Transaction {
   final int? id;

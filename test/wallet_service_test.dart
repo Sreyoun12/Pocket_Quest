@@ -8,44 +8,50 @@ void main() {
     service = WalletService();
   });
 
-  group('Get Wallet', () {
-    test('should return the main wallet', () {
-      final wallet = service.getWallet();
+  group('view all Wallet', () {
+    test('should return all wallets', () {
+      final wallets = service.getAllWallets();
 
-      expect(wallet.name, 'My Wallet');
-      expect(wallet.balance, 0);
+      expect(wallets.length, 1);
+      expect(wallets[0].name, 'My Wallet');
+      expect(wallets[0].balance, 0);
     });
   });
 
-  group('Update Wallet Name', () {
-    test('should update wallet name', () {
-      service.updateWalletName(name: 'My New Wallet');
+  group('Create Wallet', () {
+    test('should create a new wallet', () {
+      service.createWallet(name: 'My Wallet', balance: 100, currency: 'USD');
 
-      expect(service.getWallet().name, 'My New Wallet');
+      final wallets = service.getAllWallets();
+      expect(wallets.length, 1);
+      expect(wallets[0].name, 'My Wallet');
+      expect(wallets[0].balance, 100);
+      expect(wallets[0].currency, 'USD');
     });
-
-    test('should not update with an empty name', () {
+    test('should not create a wallet with an empty name', () {
       expect(
-        () => service.updateWalletName(name: ''),
-        throwsException,
-      );
-    });
-
-    test('should not update with a name containing only spaces', () {
-      expect(
-        () => service.updateWalletName(name: '   '),
+        () => service.createWallet(name: '', balance: 100, currency: 'USD'),
         throwsException,
       );
     });
   });
 
-  group('Get Current Balance', () {
+  group('Get Current Balance of one wallet', () {
     test('should return the current wallet balance', () {
-      final wallet = service.getWallet();
+      service.createWallet(name: 'My Wallet', balance: 100, currency: 'USD');
+      final wallets = service.getAllWallets();
+      final wallet = wallets[0];
 
-      wallet.deposit(100);
+      expect(service.getCurrentBalance(wallet), 100);
+    });
+  });
 
-      expect(service.getCurrentBalance(), 100);
+  group('Get Total Balance', () {
+    test('should return the total balance of all wallets', () {
+      service.createWallet(name: 'Wallet 1', balance: 100, currency: 'USD');
+      service.createWallet(name: 'Wallet 2', balance: 200, currency: 'USD');
+
+      expect(service.getTotalBalance(), 300);
     });
   });
 }

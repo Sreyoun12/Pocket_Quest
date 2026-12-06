@@ -2,8 +2,14 @@ abstract class Account {
   final int? id;
   String name;
   double balance;
+  String currency;
 
-  Account({required this.id, required this.name, this.balance = 0});
+  Account({
+    required this.id,
+    required this.name,
+    this.balance = 0,
+    this.currency = 'USD',
+  });
 
   void deposit(double amount) {
     if (amount <= 0) {
