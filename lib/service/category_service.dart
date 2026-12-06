@@ -2,53 +2,62 @@ import '../model/category.dart';
 
 class CategoryService {
   final List<Category> categories = [];
-
-  //add category
-  void addCategory({required int? categoryId, required String categoryName}) {
-    Category? category = _findCategoryOrNull(categoryId);
-    if (category != null) {
-      throw Exception("Category $categoryId already exists");
+  // Add category
+  void addCategory({
+    required int? categoryId,
+    required String categoryName,
+  }) {
+    if (categoryId != null &&
+        _findCategoryOrNull(categoryId) != null) {
+      throw Exception('Category already exists!');
     }
     if (categoryName.trim().isEmpty) {
-      throw Exception("Category name cannot be empty");
+      throw Exception('Category name cannot be empty!');
     }
-    categories.add(Category(id: categoryId, name: categoryName));
+
+    categories.add(
+      Category(
+        id: categoryId,
+        name: categoryName.trim(),
+      ),
+    );
   }
 
-  //remove category
+  // Remove category
   void removeCategory({required int categoryId}) {
     Category? category = _findCategoryOrNull(categoryId);
     if (category == null) {
-      throw Exception("Category $categoryId not found");
+      throw Exception('Category not found!');
     }
     categories.remove(category);
   }
 
-  //update category
+  // Update category
   void updateCategory({
     required int categoryId,
     required String newCategoryName,
   }) {
     Category? category = _findCategoryOrNull(categoryId);
     if (category == null) {
-      throw Exception("Category $categoryId not found");
+      throw Exception('Category not found!');
     }
     if (newCategoryName.trim().isEmpty) {
-      throw Exception("Category name cannot be empty");
+      throw Exception('Category name cannot be empty!');
     }
-    category.name = newCategoryName;
+
+    category.name = newCategoryName.trim();
   }
 
-  //view all categories
+  // View all categories
   List<Category> viewAllCategories() {
-    return categories;
+    return List.unmodifiable(categories);
   }
 
-  //helper method - Find category
+  // Helper: Find category
   Category? _findCategoryOrNull(int? categoryId) {
-    for (Category c in categories) {
-      if (c.id == categoryId) {
-        return c;
+    for (Category category in categories) {
+      if (category.id == categoryId) {
+        return category;
       }
     }
     return null;

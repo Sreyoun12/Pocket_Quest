@@ -67,7 +67,10 @@ void main() {
         newCategoryName: 'Restaurant',
       );
 
-      expect(service.viewAllCategories().first.name, 'Restaurant');
+      expect(
+        service.viewAllCategories().first.name,
+        'Restaurant',
+      );
     });
 
     test('should not update a category that does not exist', () {

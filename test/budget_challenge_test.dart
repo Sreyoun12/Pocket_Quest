@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_quest/model/category.dart';
 import 'package:pocket_quest/model/budget_challenge.dart';
+import 'package:pocket_quest/model/transaction.dart';
+import 'package:pocket_quest/model/wallet.dart';
 import 'package:pocket_quest/service/budget_challenge_service.dart';
 
 void main() {
@@ -29,6 +31,7 @@ void main() {
       service.addChallenge(challenge: challenge);
 
       expect(service.viewAllChallenges().length, 1);
+      expect(service.viewAllChallenges().first.name, 'Save money on food');
     });
 
     test('should not add a duplicate challenge', () {
@@ -43,7 +46,7 @@ void main() {
     test('should not add an empty name', () {
       final invalidChallenge = BudgetChallenge(
         id: 2,
-        name: '',
+        name: '   ',
         spendLimit: 100,
         categoryId: food,
         startDate: DateTime(2026, 11, 1),
@@ -57,7 +60,7 @@ void main() {
       );
     });
 
-    test('should not add a limit of zero', () {
+    test('should not add a zero or negative spending limit', () {
       final invalidChallenge = BudgetChallenge(
         id: 2,
         name: 'Food Challenge',
@@ -65,6 +68,23 @@ void main() {
         categoryId: food,
         startDate: DateTime(2026, 11, 1),
         endDate: DateTime(2026, 11, 30),
+        status: ChallengeStatus.underspending,
+      );
+
+      expect(
+        () => service.addChallenge(challenge: invalidChallenge),
+        throwsException,
+      );
+    });
+
+    test('should not add an invalid date range', () {
+      final invalidChallenge = BudgetChallenge(
+        id: 2,
+        name: 'Food Challenge',
+        spendLimit: 100,
+        categoryId: food,
+        startDate: DateTime(2026, 11, 30),
+        endDate: DateTime(2026, 11, 1),
         status: ChallengeStatus.underspending,
       );
 
@@ -91,14 +111,35 @@ void main() {
 
       service.updateChallenge(newChallenge: updatedChallenge);
 
-      expect(service.viewAllChallenges().first.name,
-          'Save money for lunch');
+      expect(
+        service.viewAllChallenges().first.name,
+        'Save money for lunch',
+      );
       expect(service.getChallengeAmount(challengeId: 1), 200);
     });
 
     test('should not update a challenge that does not exist', () {
       expect(
         () => service.updateChallenge(newChallenge: challenge),
+        throwsException,
+      );
+    });
+
+    test('should not update with an empty name', () {
+      service.addChallenge(challenge: challenge);
+
+      final invalidChallenge = BudgetChallenge(
+        id: 1,
+        name: ' ',
+        spendLimit: 200,
+        categoryId: food,
+        startDate: DateTime(2026, 11, 1),
+        endDate: DateTime(2026, 11, 30),
+        status: ChallengeStatus.underspending,
+      );
+
+      expect(
+        () => service.updateChallenge(newChallenge: invalidChallenge),
         throwsException,
       );
     });
@@ -142,10 +183,67 @@ void main() {
       expect(service.getSpendAmount(challengeId: 1), 0);
     });
 
+    test('should calculate spending from expense transactions', () {
+      service.addChallenge(challenge: challenge);
+
+      final wallet = Wallet(name: 'My Wallet', balance: 200);
+
+      service.transactions.add(
+        Transaction(
+          id: 1,
+          name: 'Lunch',
+          amount: 30,
+          transactionType: TransactionType.expense,
+          category: food,
+          source: wallet,
+          createdAt: DateTime(2026, 11, 10),
+        ),
+      );
+
+      expect(service.getSpendAmount(challengeId: 1), 30);
+    });
+
     test('should return the remaining budget', () {
       service.addChallenge(challenge: challenge);
 
-      expect(service.getRemainingBudget(challengeId: 1), 100);
+      final wallet = Wallet(name: 'My Wallet', balance: 200);
+
+      service.transactions.add(
+        Transaction(
+          id: 1,
+          name: 'Lunch',
+          amount: 30,
+          transactionType: TransactionType.expense,
+          category: food,
+          source: wallet,
+          createdAt: DateTime(2026, 11, 10),
+        ),
+      );
+
+      expect(service.getRemainingBudget(challengeId: 1), 70);
+    });
+
+    test('should return overspending status when spending exceeds limit', () {
+      service.addChallenge(challenge: challenge);
+
+      final wallet = Wallet(name: 'My Wallet', balance: 200);
+
+      service.transactions.add(
+        Transaction(
+          id: 1,
+          name: 'Food',
+          amount: 120,
+          transactionType: TransactionType.expense,
+          category: food,
+          source: wallet,
+          createdAt: DateTime(2026, 11, 10),
+        ),
+      );
+
+      expect(
+        service.getStatus(challengeId: 1),
+        ChallengeStatus.overspending,
+      );
     });
   });
 }

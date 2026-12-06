@@ -1,6 +1,10 @@
 import 'category.dart';
 
-enum ChallengeStatus { completed, overspending, underspending }
+enum ChallengeStatus {
+  completed,
+  overspending,
+  underspending,
+}
 
 class BudgetChallenge {
   final int? id;

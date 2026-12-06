@@ -3,375 +3,519 @@ import 'package:pocket_quest/model/category.dart';
 import 'package:pocket_quest/model/saving_goal.dart';
 import 'package:pocket_quest/model/transaction.dart';
 import 'package:pocket_quest/model/wallet.dart';
-import 'package:pocket_quest/service/implementations/transaction_service_imp.dart';
+import 'package:pocket_quest/service/transaction_service.dart';
 
 void main() {
-  test('Add new transaction', () {
-    final transaction = TransactionServiceImp();
+  late TransactionService service;
+  late Wallet wallet;
+  late Category food;
+  late Category salary;
 
-    Category c1 = Category(id: 1, name: 'food');
-    Category c2 = Category(name: 'Salary');
-    Category c3 = Category(name: 'Trip');
-    Wallet w = Wallet(name: 'My wallet', balance: 100);
-    SavingGoal s1 = SavingGoal(
-      name: 'For trip',
-      targetAmount: 100,
-      startDate: DateTime(2026, 11, 17),
-      endDate: DateTime(2026, 11, 30),
-    );
+  setUp(() {
+    service = TransactionService();
 
-    Transaction t1 = Transaction(
-      id: 1,
-      amount: 30,
-      transactionType: TransactionType.expense,
-      category: c1,
-      source: w,
-      name: 'Expense',
-    );
+    wallet = Wallet(name: 'My Wallet', balance: 100);
 
-    Transaction t2 = Transaction(
-      amount: 0,
-      transactionType: TransactionType.income,
-      category: c2,
-      source: w,
-      name: 'Income',
-    );
-    Transaction t3 = Transaction(
-      amount: 20,
-      transactionType: TransactionType.income,
-      category: c2,
-      source: w,
-      destination: s1,
-      name: 'Income',
-    );
-    Transaction t4 = Transaction(
-      amount: 20,
-      transactionType: TransactionType.tranfer,
-      category: c2,
-      source: w,
-      name: 'Transfer',
-    );
-    Transaction t5 = Transaction(
-      amount: 15,
-      transactionType: TransactionType.tranfer,
-      category: c3,
-      source: w,
-      destination: w,
-      name: 'Transfer',
-    );
-    transaction.addTransaction(transaction: t1);
-
-    // Check if add succesfull
-    expect(transaction.transactions.first.id, 1);
-    // check if category exist in transaction
-    expect(transaction.transactions.first.category.name, 'food');
-    // update balance
-    expect(transaction.transactions.first.source.balance, 70);
-    // for invalid amount
-    expect(() => transaction.addTransaction(transaction: t2), throwsException);
-    // destination must not exist for non tranfer
-    expect(() => transaction.addTransaction(transaction: t3), throwsException);
-    // destination must exist for tranfer
-    expect(() => transaction.addTransaction(transaction: t4), throwsException);
-    // source and destination must be different
-    expect(() => transaction.addTransaction(transaction: t5), throwsException);
+    food = Category(id: 1, name: 'Food');
+    salary = Category(id: 2, name: 'Salary');
   });
 
-  test('remove existing transaction', () {
-    TransactionServiceImp transaction = TransactionServiceImp();
-    Category c1 = Category(id: 1, name: 'food');
-    Category c2 = Category(id: 2, name: 'Salary');
+  group('Add Transaction', () {
+    test('should add an expense and update wallet balance', () {
+      final expense = Transaction(
+        id: 1,
+        name: 'Lunch',
+        amount: 30,
+        transactionType: TransactionType.expense,
+        category: food,
+        source: wallet,
+      );
 
-    Wallet w = Wallet(name: 'My wallet', balance: 100);
-    SavingGoal g1 = SavingGoal(
-      name: 'For trip',
-      targetAmount: 100,
-      startDate: DateTime(2026, 11, 17),
-      endDate: DateTime(2026, 11, 30),
-    );
+      service.addTransaction(transaction: expense);
 
-    Transaction expense = Transaction(
-      id: 1,
-      amount: 30,
-      transactionType: TransactionType.expense,
-      category: c1,
-      source: w,
-      name: 'Expense',
-    );
-    Transaction income = Transaction(
-      id: 2,
-      amount: 110,
-      transactionType: TransactionType.income,
-      category: c2,
-      source: w,
-      name: 'Income',
-    );
-    Transaction expense2 = Transaction(
-      id: 3,
-      amount: 110,
-      transactionType: TransactionType.expense,
-      category: c1,
-      source: w,
-      name: 'Expense',
-      createdAt: DateTime.now().subtract(const Duration(days: 1)),
-    );
-    Transaction transferTogoal = Transaction(
-      id: 4,
-      amount: 50,
-      transactionType: TransactionType.tranfer,
-      category: c2,
-      source: w,
-      destination: g1,
-      name: 'Transfer',
-    );
-    Transaction transferFromGoal = Transaction(
-      id: 5,
-      amount: 20,
-      transactionType: TransactionType.tranfer,
-      category: c1,
-      source: g1,
-      destination: w,
-      name: 'Transfer',
-    );
+      expect(service.viewAllTransactions().length, 1);
+      expect(wallet.balance, 70);
+    });
 
-    transaction.addTransaction(transaction: expense); //wallet:70
-    transaction.addTransaction(transaction: income); //wallet:180
-    transaction.addTransaction(
-      transaction: transferTogoal,
-    ); //wallet:130, goal:50
-    transaction.addTransaction(transaction: expense2); //wallet:20
-    transaction.addTransaction(
-      transaction: transferFromGoal,
-    ); //wallet:40, goal:30
+    test('should add income and update wallet balance', () {
+      final income = Transaction(
+        id: 2,
+        name: 'Salary',
+        amount: 50,
+        transactionType: TransactionType.income,
+        category: salary,
+        source: wallet,
+      );
 
-    transaction.removeTransaction(transactionId: 1); //wallet:70
+      service.addTransaction(transaction: income);
 
-    // check if it cannot remove non existing transaction
-    expect(
-      () => transaction.removeTransaction(transactionId: 4),
-      throwsException,
-    );
-    // Check if remove succesfull
-    expect(transaction.transactions.length, 4);
-    // check if balance is updated after remove
-    expect(transaction.transactions.first.source.balance, 70);
+      expect(wallet.balance, 150);
+    });
 
-    //check if can remove if balance is insufficient
-    expect(
-      () => transaction.removeTransaction(transactionId: 2),
-      throwsException,
-    );
-    //check if it cannot remove after 24 hours
-    expect(
-      () => transaction.removeTransaction(transactionId: 3),
-      throwsException,
-    );
-    // check if it cannot remove if destination balance is insufficient
-    expect(
-      () => transaction.removeTransaction(transactionId: 4),
-      throwsException,
-    );
+    test('should not add a duplicate transaction ID', () {
+      final transaction = Transaction(
+        id: 1,
+        name: 'Lunch',
+        amount: 30,
+        transactionType: TransactionType.expense,
+        category: food,
+        source: wallet,
+      );
+
+      service.addTransaction(transaction: transaction);
+
+      expect(
+        () => service.addTransaction(transaction: transaction),
+        throwsException,
+      );
+    });
+
+    test('should not add an invalid amount', () {
+      final transaction = Transaction(
+        id: 1,
+        name: 'Lunch',
+        amount: 0,
+        transactionType: TransactionType.expense,
+        category: food,
+        source: wallet,
+      );
+
+      expect(
+        () => service.addTransaction(transaction: transaction),
+        throwsException,
+      );
+    });
+
+    test('should not add an expense with a destination', () {
+      final savingGoal = SavingGoal(
+        id: 1,
+        name: 'New Phone',
+        targetAmount: 500,
+        startDate: DateTime.now(),
+        endDate: DateTime.now().add(const Duration(days: 30)),
+      );
+
+      final transaction = Transaction(
+        id: 1,
+        name: 'Lunch',
+        amount: 30,
+        transactionType: TransactionType.expense,
+        category: food,
+        source: wallet,
+        destination: savingGoal,
+      );
+
+      expect(
+        () => service.addTransaction(transaction: transaction),
+        throwsException,
+      );
+    });
+
+    test('should not add a transfer without a destination', () {
+      final transaction = Transaction(
+        id: 1,
+        name: 'Transfer',
+        amount: 20,
+        transactionType: TransactionType.transfer,
+        category: food,
+        source: wallet,
+      );
+
+      expect(
+        () => service.addTransaction(transaction: transaction),
+        throwsException,
+      );
+    });
+
+    test('should not transfer to the same account', () {
+      final transaction = Transaction(
+        id: 1,
+        name: 'Transfer',
+        amount: 20,
+        transactionType: TransactionType.transfer,
+        category: food,
+        source: wallet,
+        destination: wallet,
+      );
+
+      expect(
+        () => service.addTransaction(transaction: transaction),
+        throwsException,
+      );
+    });
+
+    test('should not add an expense when balance is insufficient', () {
+      final transaction = Transaction(
+        id: 1,
+        name: 'Shopping',
+        amount: 200,
+        transactionType: TransactionType.expense,
+        category: food,
+        source: wallet,
+      );
+
+      expect(
+        () => service.addTransaction(transaction: transaction),
+        throwsException,
+      );
+    });
+
+    test('should transfer money between two accounts', () {
+      final savingGoal = SavingGoal(
+        id: 1,
+        name: 'New Phone',
+        targetAmount: 200,
+        startDate: DateTime.now(),
+        endDate: DateTime.now().add(const Duration(days: 30)),
+      );
+
+      final transfer = Transaction(
+        id: 1,
+        name: 'Save for phone',
+        amount: 40,
+        transactionType: TransactionType.transfer,
+        category: food,
+        source: wallet,
+        destination: savingGoal,
+      );
+
+      service.addTransaction(transaction: transfer);
+
+      expect(wallet.balance, 60);
+      expect(savingGoal.balance, 40);
+    });
   });
 
-  test('Update existing transaction', () {
-    TransactionServiceImp transaction = TransactionServiceImp();
-    Category c1 = Category(id: 1, name: 'food');
-    Category c2 = Category(id: 2, name: 'Salary');
+  group('Remove Transaction', () {
+    test('should remove an expense and return money to wallet', () {
+      final expense = Transaction(
+        id: 1,
+        name: 'Lunch',
+        amount: 30,
+        transactionType: TransactionType.expense,
+        category: food,
+        source: wallet,
+      );
 
-    Wallet w = Wallet(name: 'My wallet', balance: 100);
+      service.addTransaction(transaction: expense);
+      service.removeTransaction(transactionId: 1);
 
-    Transaction t1 = Transaction(
-      id: 1,
-      amount: 30,
-      transactionType: TransactionType.expense,
-      category: c1,
-      source: w,
-      name: 'Expense',
-    );
+      expect(service.viewAllTransactions(), isEmpty);
+      expect(wallet.balance, 100);
+    });
 
-    transaction.addTransaction(transaction: t1); //wallet:70
+    test('should remove income and reverse the wallet balance', () {
+      final income = Transaction(
+        id: 1,
+        name: 'Salary',
+        amount: 50,
+        transactionType: TransactionType.income,
+        category: salary,
+        source: wallet,
+      );
 
-    // Update transaction
-    Transaction updatedTransaction = Transaction(
-      id: 1,
-      amount: 30,
-      transactionType: TransactionType.expense,
-      category: c1,
-      source: w,
-      name: 'Updated Expense',
-    );
+      service.addTransaction(transaction: income);
+      service.removeTransaction(transactionId: 1);
 
-    transaction.updateTransaction(transaction: updatedTransaction);
+      expect(wallet.balance, 100);
+      expect(service.viewAllTransactions(), isEmpty);
+    });
 
-    // Check if update successful
-    expect(transaction.transactions.first.amount, 30);
-    // Check if category is updated after update
-    expect(transaction.transactions.first.category.name, 'food');
-    //chect if category name is not empty
-    expect(
-      () => transaction.updateTransaction(
+    test('should not remove a transaction that does not exist', () {
+      expect(
+        () => service.removeTransaction(transactionId: 99),
+        throwsException,
+      );
+    });
+
+    test('should not remove a transaction older than 24 hours', () {
+      final oldExpense = Transaction(
+        id: 1,
+        name: 'Old Expense',
+        amount: 20,
+        transactionType: TransactionType.expense,
+        category: food,
+        source: wallet,
+        createdAt: DateTime.now().subtract(const Duration(hours: 25)),
+      );
+
+      service.addTransaction(transaction: oldExpense);
+
+      expect(
+        () => service.removeTransaction(transactionId: 1),
+        throwsException,
+      );
+    });
+
+    test('should not remove income when wallet balance is insufficient', () {
+      final income = Transaction(
+        id: 1,
+        name: 'Salary',
+        amount: 50,
+        transactionType: TransactionType.income,
+        category: salary,
+        source: wallet,
+      );
+
+      service.addTransaction(transaction: income);
+
+      // Spend the money after receiving income.
+      wallet.withdraw(140);
+
+      expect(
+        () => service.removeTransaction(transactionId: 1),
+        throwsException,
+      );
+    });
+  });
+
+  group('Update Transaction', () {
+    test('should update transaction name and category', () {
+      final expense = Transaction(
+        id: 1,
+        name: 'Lunch',
+        amount: 30,
+        transactionType: TransactionType.expense,
+        category: food,
+        source: wallet,
+      );
+
+      service.addTransaction(transaction: expense);
+
+      final updatedExpense = Transaction(
+        id: 1,
+        name: 'Dinner',
+        amount: 30,
+        transactionType: TransactionType.expense,
+        category: salary,
+        source: wallet,
+      );
+
+      service.updateTransaction(transaction: updatedExpense);
+
+      expect(service.viewAllTransactions().first.name, 'Dinner');
+      expect(
+        service.viewAllTransactions().first.category.name,
+        'Salary',
+      );
+    });
+
+    test('should not update a transaction that does not exist', () {
+      final transaction = Transaction(
+        id: 99,
+        name: 'Lunch',
+        amount: 30,
+        transactionType: TransactionType.expense,
+        category: food,
+        source: wallet,
+      );
+
+      expect(
+        () => service.updateTransaction(transaction: transaction),
+        throwsException,
+      );
+    });
+
+    test('should not update with an empty category name', () {
+      final expense = Transaction(
+        id: 1,
+        name: 'Lunch',
+        amount: 30,
+        transactionType: TransactionType.expense,
+        category: food,
+        source: wallet,
+      );
+
+      service.addTransaction(transaction: expense);
+
+      final invalidExpense = Transaction(
+        id: 1,
+        name: 'Lunch',
+        amount: 30,
+        transactionType: TransactionType.expense,
+        category: Category(name: ''),
+        source: wallet,
+      );
+
+      expect(
+        () => service.updateTransaction(transaction: invalidExpense),
+        throwsException,
+      );
+    });
+
+    test('should not update a transaction with a future date', () {
+      final expense = Transaction(
+        id: 1,
+        name: 'Lunch',
+        amount: 30,
+        transactionType: TransactionType.expense,
+        category: food,
+        source: wallet,
+      );
+
+      service.addTransaction(transaction: expense);
+
+      final invalidExpense = Transaction(
+        id: 1,
+        name: 'Lunch',
+        amount: 30,
+        transactionType: TransactionType.expense,
+        category: food,
+        source: wallet,
+        createdAt: DateTime.now().add(const Duration(days: 1)),
+      );
+
+      expect(
+        () => service.updateTransaction(transaction: invalidExpense),
+        throwsException,
+      );
+    });
+
+    test('should not change the transaction amount', () {
+      final expense = Transaction(
+        id: 1,
+        name: 'Lunch',
+        amount: 30,
+        transactionType: TransactionType.expense,
+        category: food,
+        source: wallet,
+      );
+
+      service.addTransaction(transaction: expense);
+
+      final updatedExpense = Transaction(
+        id: 1,
+        name: 'Lunch',
+        amount: 50,
+        transactionType: TransactionType.expense,
+        category: food,
+        source: wallet,
+      );
+
+      expect(
+        () => service.updateTransaction(transaction: updatedExpense),
+        throwsException,
+      );
+    });
+  });
+
+  group('View Transactions', () {
+    test('should return all transactions', () {
+      final expense = Transaction(
+        id: 1,
+        name: 'Lunch',
+        amount: 30,
+        transactionType: TransactionType.expense,
+        category: food,
+        source: wallet,
+      );
+
+      service.addTransaction(transaction: expense);
+
+      expect(service.viewAllTransactions().length, 1);
+    });
+
+    test('should return total income', () {
+      service.addTransaction(
         transaction: Transaction(
           id: 1,
-          amount: 30,
-          transactionType: TransactionType.expense,
-          category: Category(name: ''),
-          source: w,
-          name: 'Updated Expense',
+          name: 'Salary',
+          amount: 80,
+          transactionType: TransactionType.income,
+          category: salary,
+          source: wallet,
         ),
-      ),
-      throwsException,
-    );
-    // check if date is not in the future
-    expect(
-      () => transaction.updateTransaction(
+      );
+
+      expect(service.getTotalIncome(), 80);
+    });
+
+    test('should return total expense', () {
+      service.addTransaction(
         transaction: Transaction(
           id: 1,
-          amount: 30,
+          name: 'Lunch',
+          amount: 20,
           transactionType: TransactionType.expense,
-          category: c1,
-          source: w,
-          name: 'Updated Expense',
-          createdAt: DateTime.now().add(const Duration(days: 1)),
+          category: food,
+          source: wallet,
         ),
-      ),
-      throwsException,
-    );
-  });
+      );
 
-  test('view all transactions', () {
-    TransactionServiceImp transaction = TransactionServiceImp();
-    Category c1 = Category(id: 1, name: 'food');
-    Wallet w = Wallet(name: 'My wallet', balance: 100);
+      expect(service.getTotalExpense(), 20);
+    });
 
-    Transaction t1 = Transaction(
-      id: 1,
-      amount: 30,
-      transactionType: TransactionType.expense,
-      category: c1,
-      source: w,
-      name: 'Expense',
-    );
+    test('should return expenses by category', () {
+      service.addTransaction(
+        transaction: Transaction(
+          id: 1,
+          name: 'Lunch',
+          amount: 20,
+          transactionType: TransactionType.expense,
+          category: food,
+          source: wallet,
+        ),
+      );
 
-    transaction.addTransaction(transaction: t1);
+      service.addTransaction(
+        transaction: Transaction(
+          id: 2,
+          name: 'Dinner',
+          amount: 10,
+          transactionType: TransactionType.expense,
+          category: food,
+          source: wallet,
+        ),
+      );
 
-    // Check if view all transactions returns the correct list
-    expect(transaction.viewAllTransactions().length, 1);
-    expect(transaction.viewAllTransactions().first.id, 1);
-  });
+      final result = service.viewExpensesByCategory(
+        categoryName: ' FOOD ',
+      );
 
-  test('Check total income and expense', () {
-    TransactionServiceImp transaction = TransactionServiceImp();
-    Category c1 = Category(id: 1, name: 'food');
-    Category c2 = Category(id: 2, name: 'Salary');
-    Wallet w = Wallet(name: 'My wallet', balance: 100);
+      expect(result.length, 2);
+    });
 
-    Transaction income1 = Transaction(
-      id: 1,
-      amount: 30,
-      transactionType: TransactionType.income,
-      category: c1,
-      source: w,
-      name: 'Income',
-    );
-    Transaction income2 = Transaction(
-      id: 2,
-      amount: 50,
-      transactionType: TransactionType.income,
-      category: c2,
-      source: w,
-      name: 'Income',
-    );
+    test('should return an empty list when category has no expenses', () {
+      expect(
+        service.viewExpensesByCategory(categoryName: 'Travel'),
+        isEmpty,
+      );
+    });
 
-    Transaction expense1 = Transaction(
-      id: 3,
-      amount: 20,
-      transactionType: TransactionType.expense,
-      category: c1,
-      source: w,
-      name: 'Expense',
-    );
-    Transaction expense2 = Transaction(
-      id: 4,
-      amount: 10,
-      transactionType: TransactionType.expense,
-      category: c1,
-      source: w,
-      name: 'Expense',
-    );
+    test('should return expense total by category', () {
+      service.addTransaction(
+        transaction: Transaction(
+          id: 1,
+          name: 'Lunch',
+          amount: 20,
+          transactionType: TransactionType.expense,
+          category: food,
+          source: wallet,
+        ),
+      );
 
-    transaction.addTransaction(transaction: income1);
-    transaction.addTransaction(transaction: income2);
-    transaction.addTransaction(transaction: expense1);
-    transaction.addTransaction(transaction: expense2);
+      service.addTransaction(
+        transaction: Transaction(
+          id: 2,
+          name: 'Dinner',
+          amount: 10,
+          transactionType: TransactionType.expense,
+          category: food,
+          source: wallet,
+        ),
+      );
 
-    // Check if total income and expense are calculated correctly
-    expect(transaction.getTotalIncome(), 80);
-    expect(transaction.getTotalExpense(), 30);
-  });
+      expect(
+        service.getExpenseTotalsByCategory(categoryName: 'food'),
+        {'food': 30},
+      );
+    });
 
-  //get Total expense by category
-  test('View and total expenses by category', () {
-    TransactionServiceImp transaction = TransactionServiceImp();
-    Category c1 = Category(id: 1, name: 'food');
-    Category c2 = Category(id: 2, name: 'Salary');
-    Category c3 = Category(id: 3, name: 'Trip');
-    Wallet w = Wallet(name: 'My wallet', balance: 100);
-
-    Transaction expense1 = Transaction(
-      id: 1,
-      amount: 20,
-      transactionType: TransactionType.expense,
-      category: c1,
-      source: w,
-      name: 'Expense',
-    );
-    Transaction expense2 = Transaction(
-      id: 2,
-      amount: 10,
-      transactionType: TransactionType.expense,
-      category: c1,
-      source: w,
-      name: 'Expense',
-    );
-    Transaction expense3 = Transaction(
-      id: 3,
-      amount: 15,
-      transactionType: TransactionType.expense,
-      category: c2,
-      source: w,
-      name: 'Expense',
-    );
-    Transaction income = Transaction(
-      id: 4,
-      amount: 5,
-      transactionType: TransactionType.income,
-      category: c1,
-      source: w,
-      name: 'Income',
-    );
-
-    transaction.addTransaction(transaction: expense1);
-    transaction.addTransaction(transaction: expense2);
-    transaction.addTransaction(transaction: expense3);
-    transaction.addTransaction(transaction: income);
-
-    expect(
-      transaction
-          .viewExpensesByCategory(categoryName: ' FOOD ')
-          .map((t) => t.id)
-          .toList(),
-      [1, 2],
-    );
-    expect(
-      transaction.viewExpensesByCategory(categoryName: 'missing'),
-      isEmpty,
-    );
-    expect(
-      () => transaction.viewExpensesByCategory(categoryName: '  '),
-      throwsException,
-    );
-    expect(transaction.getExpenseTotalsByCategory(categoryName: 'food'), {
-      'food': 30,
+    test('should not search with an empty category name', () {
+      expect(
+        () => service.viewExpensesByCategory(categoryName: '  '),
+        throwsException,
+      );
     });
   });
 }

@@ -1,6 +1,10 @@
 import 'account.dart';
 
-enum GoalStatus { complete, overdue, progress }
+enum GoalStatus {
+  complete,
+  overdue,
+  progress,
+}
 
 class SavingGoal extends Account {
   double targetAmount;
