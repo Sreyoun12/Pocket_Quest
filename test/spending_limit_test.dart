@@ -28,17 +28,17 @@ void main() {
 
   group('Add Spending Limit', () {
     test('should add a spending limit', () {
-      service.addSpendingLimit(spendingLimit: spendingLimit);
+      service.createSpendingLimit(spendingLimit: spendingLimit);
 
       expect(service.viewAllSpendingLimits().length, 1);
       expect(service.viewAllSpendingLimits().first.name, 'Food Budget');
     });
 
     test('should not add a duplicate spending limit', () {
-      service.addSpendingLimit(spendingLimit: spendingLimit);
+      service.createSpendingLimit(spendingLimit: spendingLimit);
 
       expect(
-        () => service.addSpendingLimit(spendingLimit: spendingLimit),
+        () => service.createSpendingLimit(spendingLimit: spendingLimit),
         throwsException,
       );
     });
@@ -55,7 +55,7 @@ void main() {
       );
 
       expect(
-        () => service.addSpendingLimit(spendingLimit: invalidLimit),
+        () => service.createSpendingLimit(spendingLimit: invalidLimit),
         throwsException,
       );
     });
@@ -72,7 +72,7 @@ void main() {
       );
 
       expect(
-        () => service.addSpendingLimit(spendingLimit: invalidLimit),
+        () => service.createSpendingLimit(spendingLimit: invalidLimit),
         throwsException,
       );
     });
@@ -89,7 +89,7 @@ void main() {
       );
 
       expect(
-        () => service.addSpendingLimit(spendingLimit: invalidLimit),
+        () => service.createSpendingLimit(spendingLimit: invalidLimit),
         throwsException,
       );
     });
@@ -97,7 +97,7 @@ void main() {
     test('should record creation date and time', () {
       final before = DateTime.now();
 
-      service.addSpendingLimit(spendingLimit: spendingLimit);
+      service.createSpendingLimit(spendingLimit: spendingLimit);
 
       final after = DateTime.now();
 
@@ -113,7 +113,7 @@ void main() {
 
   group('Update Spending Limit', () {
     test('should update spending limit information', () {
-      service.addSpendingLimit(spendingLimit: spendingLimit);
+      service.createSpendingLimit(spendingLimit: spendingLimit);
 
       final updatedLimit = SpendingLimit(
         id: 1,
@@ -148,7 +148,7 @@ void main() {
     });
 
     test('should not update with an empty name', () {
-      service.addSpendingLimit(spendingLimit: spendingLimit);
+      service.createSpendingLimit(spendingLimit: spendingLimit);
 
       final invalidLimit = SpendingLimit(
         id: 1,
@@ -169,7 +169,7 @@ void main() {
 
   group('Remove Spending Limit', () {
     test('should remove a spending limit', () {
-      service.addSpendingLimit(spendingLimit: spendingLimit);
+      service.createSpendingLimit(spendingLimit: spendingLimit);
 
       service.removeSpendingLimit(spendingLimitId: 1);
 

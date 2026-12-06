@@ -417,12 +417,7 @@ void main() {
       service.createSavingGoal(goal: goal);
       final wallet = Wallet(name: 'My Wallet', balance: 100, currency: 'USD');
 
-      service.addMoney(
-        goalId: 1,
-        amount: 50,
-        source: wallet,
-        category: Category(name: 'Savings'),
-      );
+      service.addMoney(goalId: 1, amount: 50, source: wallet);
 
       expect(service.getCurrentBalance(goalId: 1), 100);
       expect(wallet.balance, 50);
@@ -434,12 +429,7 @@ void main() {
       final wallet = Wallet(name: 'My Wallet', balance: 100, currency: 'USD');
 
       expect(
-        () => service.addMoney(
-          goalId: 1,
-          amount: 0,
-          source: wallet,
-          category: Category(name: 'Savings'),
-        ),
+        () => service.addMoney(goalId: 1, amount: 0, source: wallet),
         throwsException,
       );
     });
@@ -449,12 +439,7 @@ void main() {
       final wallet = Wallet(name: 'My Wallet', balance: 300, currency: 'USD');
 
       expect(
-        () => service.addMoney(
-          goalId: 1,
-          amount: 200,
-          source: wallet,
-          category: Category(name: 'Savings'),
-        ),
+        () => service.addMoney(goalId: 1, amount: 200, source: wallet),
         throwsException,
       );
     });
