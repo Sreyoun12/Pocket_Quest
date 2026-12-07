@@ -25,8 +25,7 @@ class WalletService {
 
     String selectedCurrency = currency.trim().toUpperCase();
 
-    if (selectedCurrency != 'USD' &&
-        selectedCurrency != 'KHR') {
+    if (selectedCurrency != 'USD' && selectedCurrency != 'KHR') {
       throw Exception('Unsupported currency!');
     }
 
