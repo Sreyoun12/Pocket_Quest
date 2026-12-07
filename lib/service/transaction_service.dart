@@ -1,7 +1,7 @@
 import '../model/transaction.dart';
 
 class TransactionService {
-  List<Transaction> transactions = [];
+  final List<Transaction> transactions = [];
 
   // Add transaction
   void addTransaction({required Transaction transaction}) {
@@ -13,95 +13,64 @@ class TransactionService {
       throw Exception('Category cannot be empty!');
     }
 
-    // Check duplicate ID
     if (transaction.id != null &&
         findTransactionOrNull(transactionId: transaction.id!) != null) {
       throw Exception('Transaction already exists!');
     }
 
-    // Check amount
-    if (!transaction.amount.isFinite || transaction.amount <= 0) {
-      throw Exception('Amount must be greater than 0!');
+    // Check transfer
+    if (transaction.transactionType == TransactionType.transfer) {
+      if (transaction.destination == null) {
+        throw Exception('Please select a destination!');
+      }
+
+      if (identical(transaction.source, transaction.destination)) {
+        throw Exception('Accounts cannot be the same!');
+      }
+
+      if (transaction.source.currency !=
+          transaction.destination!.currency) {
+        throw Exception('Currencies must be the same!');
+      }
     }
 
-    // Transfer must have destination
-    if (transaction.transactionType == TransactionType.transfer &&
-        transaction.destination == null) {
-      throw Exception('Destination is required for transfer!');
-    }
-
-    // Source and destination must be different
-    if (transaction.transactionType == TransactionType.transfer &&
-        identical(transaction.source, transaction.destination)) {
-      throw Exception('Source and destination cannot be the same!');
-    }
-
-    // Check source balance
-    if (transaction.transactionType != TransactionType.income &&
-        transaction.source.balance < transaction.amount) {
-      throw Exception('Balance is insufficient!');
-    }
-
-    // Update account balances
-    transaction.name = transaction.name.trim();
+    // Update balance
     if (transaction.transactionType == TransactionType.income) {
       transaction.source.deposit(transaction.amount);
     } else if (transaction.transactionType == TransactionType.expense) {
       transaction.source.withdraw(transaction.amount);
-    } else if (transaction.transactionType == TransactionType.transfer) {
+    } else {
       transaction.source.withdraw(transaction.amount);
       transaction.destination!.deposit(transaction.amount);
     }
-
     transactions.add(transaction);
   }
 
   // Update transaction
   void updateTransaction({required Transaction transaction}) {
-    if (transaction.id == null) {
-      throw Exception('Transaction does not exist!');
-    }
-
-    Transaction? transactionOrnull = findTransactionOrNull(
-      transactionId: transaction.id!,
+    Transaction? oldTransaction = findTransactionOrNull(
+      transactionId: transaction.id ?? -1,
     );
-    if (transactionOrnull == null) {
-      throw Exception('Transaction does not exist!');
+
+    if (oldTransaction == null) {
+      throw Exception('Transaction not found!');
     }
 
-    if (transaction.category.name.trim().isEmpty) {
-      throw Exception('Category cannot be empty!');
+    if (transaction.name.trim().isEmpty ||
+        transaction.category.name.trim().isEmpty) {
+      throw Exception('Name and category cannot be empty!');
     }
 
-    if (transaction.name.trim().isEmpty) {
-      throw Exception('Transaction name cannot be empty!');
+    if (transaction.amount != oldTransaction.amount ||
+        transaction.transactionType != oldTransaction.transactionType ||
+        !identical(transaction.source, oldTransaction.source) ||
+        !identical(transaction.destination, oldTransaction.destination)) {
+      throw Exception('Cannot change transaction details!');
     }
 
-    if (transaction.createdAt.isAfter(DateTime.now())) {
-      throw Exception('Transaction date cannot be in the future!');
-    }
-
-    // Do not allow changing important transaction information
-    if (transaction.amount != transactionOrnull.amount) {
-      throw Exception('Amount cannot be changed!');
-    }
-
-    if (transaction.transactionType != transactionOrnull.transactionType) {
-      throw Exception('Transaction type cannot be changed!');
-    }
-
-    if (!identical(transaction.destination, transactionOrnull.destination)) {
-      throw Exception('Destination cannot be changed!');
-    }
-
-    if (!identical(transaction.source, transactionOrnull.source)) {
-      throw Exception('Source cannot be changed!');
-    }
-
-    // Update transaction information
-    transactionOrnull.name = transaction.name.trim();
-    transactionOrnull.category = transaction.category;
-    transactionOrnull.updatedAt = DateTime.now();
+    oldTransaction.name = transaction.name.trim();
+    oldTransaction.category = transaction.category;
+    oldTransaction.updatedAt = DateTime.now();
   }
 
   // View all transactions
@@ -113,18 +82,18 @@ class TransactionService {
   List<Transaction> viewTransactionsByType({
     required TransactionType transactionType,
   }) {
-    return transactions.where((transaction) {
-      return transaction.transactionType == transactionType;
-    }).toList();
+    return transactions
+        .where((t) => t.transactionType == transactionType)
+        .toList();
   }
 
   // Get total income
   double getTotalIncome() {
     double total = 0;
 
-    for (Transaction transaction in transactions) {
-      if (transaction.transactionType == TransactionType.income) {
-        total += transaction.amount;
+    for (Transaction t in transactions) {
+      if (t.transactionType == TransactionType.income) {
+        total += t.amount;
       }
     }
 
@@ -135,62 +104,58 @@ class TransactionService {
   double getTotalExpense() {
     double total = 0;
 
-    for (Transaction transaction in transactions) {
-      if (transaction.transactionType == TransactionType.expense) {
-        total += transaction.amount;
+    for (Transaction t in transactions) {
+      if (t.transactionType == TransactionType.expense) {
+        total += t.amount;
       }
     }
 
     return total;
   }
 
-  // View all expenses by category
-  List<Transaction> viewTransactionsByCategory({required String categoryName}) {
-    String key = categoryName.trim().toLowerCase();
+  // View expenses by category
+  List<Transaction> viewTransactionsByCategory({
+    required String categoryName,
+  }) {
+    return _viewByCategory(categoryName, TransactionType.expense);
+  }
 
-    if (key.isEmpty) {
-      throw Exception('Category cannot be empty!');
+  // View income by category
+  List<Transaction> viewIncomeByCategory({
+    required String categoryName,
+  }) {
+    return _viewByCategory(categoryName, TransactionType.income);
+  }
+
+  // View transfers by category
+  List<Transaction> viewTransfersByCategory({
+    required String categoryName,
+  }) {
+    return _viewByCategory(categoryName, TransactionType.transfer);
+  }
+
+  // Find transactions by category
+  List<Transaction> _viewByCategory(
+    String categoryName,
+    TransactionType type,
+  ) {
+    String name = categoryName.trim().toLowerCase();
+
+    if (name.isEmpty) {
+      throw Exception('Category name cannot be empty!');
     }
 
-    return transactions.where((transaction) {
-      return transaction.transactionType == TransactionType.expense &&
-          transaction.category.name.trim().toLowerCase() == key;
+    return transactions.where((t) {
+      return t.transactionType == type &&
+          t.category.name.trim().toLowerCase() == name;
     }).toList();
   }
 
-  //view all income by category
-  List<Transaction> viewIncomeByCategory({required String categoryName}) {
-    String key = categoryName.trim().toLowerCase();
-
-    if (key.isEmpty) {
-      throw Exception('Category cannot be empty!');
-    }
-
-    return transactions.where((transaction) {
-      return transaction.transactionType == TransactionType.income &&
-          transaction.category.name.trim().toLowerCase() == key;
-    }).toList();
-  }
-
-  // View all transfers by category
-  List<Transaction> viewTransfersByCategory({required String categoryName}) {
-    String key = categoryName.trim().toLowerCase();
-
-    if (key.isEmpty) {
-      throw Exception('Category cannot be empty!');
-    }
-
-    return transactions.where((transaction) {
-      return transaction.transactionType == TransactionType.transfer &&
-          transaction.category.name.trim().toLowerCase() == key;
-    }).toList();
-  }
-
-  // Helper: Find transaction
+  // Find transaction by ID
   Transaction? findTransactionOrNull({required int transactionId}) {
-    for (Transaction transaction in transactions) {
-      if (transaction.id == transactionId) {
-        return transaction;
+    for (Transaction t in transactions) {
+      if (t.id == transactionId) {
+        return t;
       }
     }
 

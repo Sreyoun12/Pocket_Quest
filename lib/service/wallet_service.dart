@@ -1,59 +1,73 @@
 import '../model/wallet.dart';
 
 class WalletService {
-  List<Wallet> _wallets = [];
+  final List<Wallet> _wallets = [];
+  int _nextId = 1;
 
   // Get all wallets
   List<Wallet> getAllWallets() {
     return List.unmodifiable(_wallets);
   }
 
-  //create new wallet
+  // Create wallet
   void createWallet({
     required String name,
     required double balance,
     required String currency,
   }) {
-    Wallet? existingWallet = _findWalletOrNull(1);
-    if (existingWallet != null) {
-      throw Exception('Wallet already exists!');
-    }
     if (name.trim().isEmpty) {
       throw Exception('Wallet name cannot be empty!');
     }
-    if (balance < 0) {
-      throw Exception('Wallet balance cannot be negative!');
+
+    if (!balance.isFinite || balance < 0) {
+      throw Exception('Invalid wallet balance!');
     }
-    if (currency.trim().isEmpty) {
-      throw Exception('Wallet currency cannot be empty!');
+
+    String selectedCurrency = currency.trim().toUpperCase();
+
+    if (selectedCurrency != 'USD' &&
+        selectedCurrency != 'KHR') {
+      throw Exception('Unsupported currency!');
     }
 
     _wallets.add(
-      Wallet(name: name.trim(), balance: balance, currency: currency.trim()),
+      Wallet(
+        id: _nextId,
+        name: name.trim(),
+        balance: balance,
+        currency: selectedCurrency,
+      ),
     );
+    _nextId++;
   }
 
-  // get current balance of each wallet
+  // Get current balance
   double getCurrentBalance(Wallet wallet) {
     return wallet.balance;
   }
 
-  // Get total balance
-  double getTotalBalance() {
-    double totalBalance = 0;
-    for (Wallet wallet in _wallets) {
-      totalBalance += wallet.balance;
-    }
-    return totalBalance;
-  }
+  // Get total USD balance
+  double getTotalUSDBalance() {
+    double total = 0;
 
-  //helpers
-  Wallet? _findWalletOrNull(int? walletId) {
     for (Wallet wallet in _wallets) {
-      if (wallet.id == walletId) {
-        return wallet;
+      if (wallet.currency == 'USD') {
+        total += wallet.balance;
       }
     }
-    return null;
+
+    return total;
+  }
+
+  // Get total KHR balance
+  double getTotalKHRBalance() {
+    double total = 0;
+
+    for (Wallet wallet in _wallets) {
+      if (wallet.currency == 'KHR') {
+        total += wallet.balance;
+      }
+    }
+    return total;
   }
 }
