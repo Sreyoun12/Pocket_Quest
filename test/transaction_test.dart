@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_quest/model/category.dart';
+import 'package:pocket_quest/model/currency.dart';
 import 'package:pocket_quest/model/saving_goal.dart';
 import 'package:pocket_quest/model/transaction.dart';
 import 'package:pocket_quest/model/wallet.dart';
@@ -14,7 +15,7 @@ void main() {
   setUp(() {
     service = TransactionService();
 
-    wallet = Wallet(name: 'My Wallet', balance: 100, currency: 'USD');
+    wallet = Wallet(name: 'My Wallet', balance: 100, currency: Currency.usd);
 
     food = Category(id: 1, name: 'Food');
     salary = Category(id: 2, name: 'Salary');
@@ -234,6 +235,112 @@ void main() {
 
       expect(wallet.balance, 60);
       expect(savingGoal.balance, 40);
+    });
+
+    test('should transfer between two USD wallets', () {
+      final destination = Wallet(
+        name: 'Destination',
+        balance: 20,
+        currency: Currency.usd,
+      );
+
+      service.addTransaction(
+        transaction: Transaction(
+          id: 10,
+          name: 'USD transfer',
+          amount: 10,
+          transactionType: TransactionType.transfer,
+          category: food,
+          source: wallet,
+          destination: destination,
+        ),
+      );
+
+      expect(wallet.balance, 90);
+      expect(destination.balance, 30);
+    });
+
+    test('should transfer USD to KHR and store converted amount', () {
+      final destination = Wallet(
+        name: 'KHR Wallet',
+        balance: 1000,
+        currency: Currency.khr,
+      );
+
+      service.addTransaction(
+        transaction: Transaction(
+          id: 11,
+          name: 'USD to KHR',
+          amount: 10,
+          transactionType: TransactionType.transfer,
+          category: food,
+          source: wallet,
+          destination: destination,
+        ),
+      );
+
+      expect(wallet.balance, 90);
+      expect(destination.balance, 41000);
+      expect(destination.currency, Currency.khr);
+      expect(service.transactions.single.convertedAmount, 40000);
+      expect(service.transactions.single.exchangeRate, 4000);
+    });
+
+    test('should transfer KHR to USD and store converted amount', () {
+      final source = Wallet(
+        name: 'KHR Wallet',
+        balance: 10000,
+        currency: Currency.khr,
+      );
+      final destination = Wallet(
+        name: 'USD Wallet',
+        balance: 10,
+        currency: Currency.usd,
+      );
+
+      service.addTransaction(
+        transaction: Transaction(
+          id: 12,
+          name: 'KHR to USD',
+          amount: 4000,
+          transactionType: TransactionType.transfer,
+          category: food,
+          source: source,
+          destination: destination,
+        ),
+      );
+
+      expect(source.balance, 6000);
+      expect(destination.balance, 11);
+      expect(service.transactions.single.convertedAmount, 1);
+      expect(service.transactions.single.exchangeRate, 0.00025);
+    });
+
+    test('failed cross-currency transfer leaves balances unchanged', () {
+      final destination = Wallet(
+        name: 'KHR Wallet',
+        balance: 1000,
+        currency: Currency.khr,
+      );
+
+      expect(
+        () => service.addTransaction(
+          transaction: Transaction(
+            id: 13,
+            name: 'Failed transfer',
+            amount: 200,
+            transactionType: TransactionType.transfer,
+            category: food,
+            source: wallet,
+            destination: destination,
+          ),
+        ),
+        throwsException,
+      );
+
+      expect(wallet.balance, 100);
+      expect(destination.balance, 1000);
+      expect(service.transactions, isEmpty);
     });
   });
 

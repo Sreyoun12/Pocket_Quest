@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_quest/model/category.dart';
+import 'package:pocket_quest/model/currency.dart';
 import 'package:pocket_quest/model/saving_goal.dart';
 import 'package:pocket_quest/model/transaction.dart';
 import 'package:pocket_quest/model/wallet.dart';
@@ -249,9 +250,12 @@ void main() {
         startDate: startDate,
         endDate: startDate.add(const Duration(days: 30)),
       );
-      final cash = Wallet(name: 'Cash', balance: 100, currency: 'USD');
-      final bank = Wallet(name: 'ABA Bank', balance: 100, currency: 'USD');
-      final category = Category(name: 'Savings');
+      final cash = Wallet(name: 'Cash', balance: 100, currency: Currency.usd);
+      final bank = Wallet(
+        name: 'ABA Bank',
+        balance: 100,
+        currency: Currency.usd,
+      );
 
       service.createSavingGoal(goal: fundedGoal);
       service.addMoney(goalId: fundedGoal.id!, amount: 25, source: cash);
@@ -285,7 +289,7 @@ void main() {
     test(
       'should not partially refund when history does not match the balance',
       () {
-        final cash = Wallet(name: 'Cash', balance: 100, currency: 'USD');
+        final cash = Wallet(name: 'Cash', balance: 100, currency: Currency.usd);
         service.createSavingGoal(goal: goal);
         transactionService.addTransaction(
           transaction: Transaction(
@@ -415,7 +419,11 @@ void main() {
   group('Add Money and Transfer', () {
     test('should transfer money into a goal', () {
       service.createSavingGoal(goal: goal);
-      final wallet = Wallet(name: 'My Wallet', balance: 100, currency: 'USD');
+      final wallet = Wallet(
+        name: 'My Wallet',
+        balance: 100,
+        currency: Currency.usd,
+      );
 
       service.addMoney(goalId: 1, amount: 50, source: wallet);
 
@@ -426,7 +434,11 @@ void main() {
 
     test('should not deposit zero or negative amount', () {
       service.createSavingGoal(goal: goal);
-      final wallet = Wallet(name: 'My Wallet', balance: 100, currency: 'USD');
+      final wallet = Wallet(
+        name: 'My Wallet',
+        balance: 100,
+        currency: Currency.usd,
+      );
 
       expect(
         () => service.addMoney(goalId: 1, amount: 0, source: wallet),
@@ -436,7 +448,11 @@ void main() {
 
     test('should not deposit more than the remaining target', () {
       service.createSavingGoal(goal: goal);
-      final wallet = Wallet(name: 'My Wallet', balance: 300, currency: 'USD');
+      final wallet = Wallet(
+        name: 'My Wallet',
+        balance: 300,
+        currency: Currency.usd,
+      );
 
       expect(
         () => service.addMoney(goalId: 1, amount: 200, source: wallet),
@@ -446,7 +462,11 @@ void main() {
 
     test('should transfer money out of a goal', () {
       service.createSavingGoal(goal: goal);
-      final wallet = Wallet(name: 'My Wallet', balance: 0, currency: 'USD');
+      final wallet = Wallet(
+        name: 'My Wallet',
+        balance: 0,
+        currency: Currency.usd,
+      );
 
       transactionService.addTransaction(
         transaction: Transaction(
@@ -466,7 +486,11 @@ void main() {
 
     test('should not transfer out more than the current balance', () {
       service.createSavingGoal(goal: goal);
-      final wallet = Wallet(name: 'My Wallet', balance: 0, currency: 'USD');
+      final wallet = Wallet(
+        name: 'My Wallet',
+        balance: 0,
+        currency: Currency.usd,
+      );
 
       expect(
         () => transactionService.addTransaction(
@@ -486,7 +510,11 @@ void main() {
 
     test('should not transfer zero or negative amount out of a goal', () {
       service.createSavingGoal(goal: goal);
-      final wallet = Wallet(name: 'My Wallet', balance: 0, currency: 'USD');
+      final wallet = Wallet(
+        name: 'My Wallet',
+        balance: 0,
+        currency: Currency.usd,
+      );
 
       expect(
         () => transactionService.addTransaction(

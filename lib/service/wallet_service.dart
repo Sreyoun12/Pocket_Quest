@@ -1,35 +1,40 @@
+import '../model/currency.dart';
 import '../model/wallet.dart';
 
 class WalletService {
-  List<Wallet> _wallets = [];
+  final List<Wallet> _wallets = [];
 
   // Get all wallets
   List<Wallet> getAllWallets() {
     return List.unmodifiable(_wallets);
   }
 
-  //create new wallet
   void createWallet({
     required String name,
     required double balance,
-    required String currency,
+    required Currency currency,
+    int? id,
   }) {
-    Wallet? existingWallet = _findWalletOrNull(1);
-    if (existingWallet != null) {
-      throw Exception('Wallet already exists!');
-    }
     if (name.trim().isEmpty) {
       throw Exception('Wallet name cannot be empty!');
     }
-    if (balance < 0) {
+    if (!balance.isFinite || balance < 0) {
       throw Exception('Wallet balance cannot be negative!');
     }
-    if (currency.trim().isEmpty) {
-      throw Exception('Wallet currency cannot be empty!');
+    if (id != null && _findWalletOrNull(id) != null) {
+      throw Exception('Wallet already exists!');
     }
 
+    int? walletId = id;
+    walletId ??= _nextWalletId();
+
     _wallets.add(
-      Wallet(name: name.trim(), balance: balance, currency: currency.trim()),
+      Wallet(
+        id: walletId,
+        name: name.trim(),
+        balance: balance,
+        currency: currency,
+      ),
     );
   }
 
@@ -38,13 +43,21 @@ class WalletService {
     return wallet.balance;
   }
 
-  // Get total balance
-  double getTotalBalance() {
-    double totalBalance = 0;
+  double getTotalBalance([Currency currency = Currency.usd]) {
+    double total = 0;
     for (Wallet wallet in _wallets) {
-      totalBalance += wallet.balance;
+      if (wallet.currency == currency) {
+        total += wallet.balance;
+      }
     }
-    return totalBalance;
+    return total;
+  }
+
+  Map<Currency, double> getTotalBalancesByCurrency() {
+    return {
+      Currency.usd: getTotalBalance(Currency.usd),
+      Currency.khr: getTotalBalance(Currency.khr),
+    };
   }
 
   //helpers
@@ -55,5 +68,13 @@ class WalletService {
       }
     }
     return null;
+  }
+
+  int _nextWalletId() {
+    int nextId = 1;
+    while (_findWalletOrNull(nextId) != null) {
+      nextId++;
+    }
+    return nextId;
   }
 }

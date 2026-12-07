@@ -3,24 +3,15 @@ import '../model/category.dart';
 class CategoryService {
   final List<Category> categories = [];
   // Add category
-  void addCategory({
-    required int? categoryId,
-    required String categoryName,
-  }) {
-    if (categoryId != null &&
-        _findCategoryOrNull(categoryId) != null) {
+  void addCategory({required int? categoryId, required String categoryName}) {
+    if (categoryId != null && _findCategoryOrNull(categoryId) != null) {
       throw Exception('Category already exists!');
     }
     if (categoryName.trim().isEmpty) {
       throw Exception('Category name cannot be empty!');
     }
 
-    categories.add(
-      Category(
-        id: categoryId,
-        name: categoryName.trim(),
-      ),
-    );
+    categories.add(Category(id: categoryId, name: categoryName.trim()));
   }
 
   // Remove category

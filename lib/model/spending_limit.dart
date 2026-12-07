@@ -1,15 +1,13 @@
 import 'category.dart';
+import 'currency.dart';
 
-enum SpendingLimitStatus {
-  completed,
-  overspending,
-  underspending,
-}
+enum SpendingLimitStatus { completed, overspending, underspending }
 
 class SpendingLimit {
   final int? id;
   String name;
   double limitAmount;
+  Currency currency;
   Category category;
   DateTime startDate;
   DateTime endDate;
@@ -22,6 +20,7 @@ class SpendingLimit {
     this.id,
     required this.name,
     required this.limitAmount,
+    this.currency = Currency.usd,
     required this.category,
     required this.startDate,
     required this.endDate,

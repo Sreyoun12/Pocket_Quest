@@ -1,5 +1,6 @@
 import 'account.dart';
 import 'category.dart';
+import 'currency.dart';
 
 enum TransactionType { income, transfer, expense }
 
@@ -7,6 +8,8 @@ class Transaction {
   final int? id;
   String name;
   double amount;
+  double? convertedAmount;
+  double? exchangeRate;
   final TransactionType transactionType;
   Category category;
   Account source;
@@ -18,6 +21,8 @@ class Transaction {
     this.id,
     required this.name,
     required this.amount,
+    this.convertedAmount,
+    this.exchangeRate,
     required this.transactionType,
     required this.category,
     required this.source,
@@ -26,4 +31,6 @@ class Transaction {
     DateTime? updatedAt,
   }) : createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();
+
+  Currency get currency => source.currency;
 }

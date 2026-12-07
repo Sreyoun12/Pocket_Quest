@@ -1,10 +1,11 @@
 import 'account.dart';
+import 'currency.dart';
 
 class Wallet extends Account {
   Wallet({
-    super.id = 1,
+    super.id,
     required super.name,
     required super.balance,
-    required super.currency,
+    super.currency = Currency.usd,
   });
 }

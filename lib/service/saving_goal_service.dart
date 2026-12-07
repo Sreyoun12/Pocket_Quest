@@ -218,6 +218,10 @@ class SavingGoalService {
       throw Exception('Amount is greater than the remaining target!');
     }
 
+    if (source.currency != goal.currency) {
+      throw Exception('Source and saving goal currencies must match!');
+    }
+
     transactionService.addTransaction(
       transaction: Transaction(
         name: 'Add money to ${goal.name}',

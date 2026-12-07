@@ -1,9 +1,15 @@
 import '../model/spending_limit.dart';
 import '../model/transaction.dart';
+import 'transaction_service.dart';
 
 class SpendingLimitService {
   final List<SpendingLimit> spendingLimits = [];
-  final List<Transaction> transactions = [];
+  final TransactionService transactionService;
+
+  SpendingLimitService({TransactionService? transactionService})
+    : transactionService = transactionService ?? TransactionService();
+
+  List<Transaction> get transactions => transactionService.transactions;
 
   // Create spending limit
   void createSpendingLimit({required SpendingLimit spendingLimit}) {
@@ -16,7 +22,7 @@ class SpendingLimitService {
       throw Exception('Spending limit name cannot be empty!');
     }
 
-    if (spendingLimit.limitAmount <= 0) {
+    if (!spendingLimit.limitAmount.isFinite || spendingLimit.limitAmount <= 0) {
       throw Exception('Limit amount must be greater than zero!');
     }
 
@@ -53,7 +59,8 @@ class SpendingLimitService {
       throw Exception('Spending limit name cannot be empty!');
     }
 
-    if (newSpendingLimit.limitAmount <= 0) {
+    if (!newSpendingLimit.limitAmount.isFinite ||
+        newSpendingLimit.limitAmount <= 0) {
       throw Exception('Limit amount must be greater than zero!');
     }
 
@@ -108,8 +115,9 @@ class SpendingLimitService {
 
     double total = 0;
 
-    for (Transaction transaction in transactions) {
+    for (Transaction transaction in transactionService.viewAllTransactions()) {
       if (transaction.transactionType == TransactionType.expense &&
+          transaction.source.currency == spendingLimit.currency &&
           transaction.category.id == spendingLimit.category.id &&
           _isWithinDateRange(
             transaction.createdAt,
@@ -148,7 +156,7 @@ class SpendingLimitService {
 
     if (spent > spendingLimit.limitAmount) {
       spendingLimit.status = SpendingLimitStatus.overspending;
-    } else if (spent > spendingLimit.limitAmount) {
+    } else if (spent == spendingLimit.limitAmount) {
       spendingLimit.status = SpendingLimitStatus.completed;
     } else {
       spendingLimit.status = SpendingLimitStatus.underspending;

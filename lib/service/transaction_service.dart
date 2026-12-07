@@ -1,7 +1,13 @@
 import '../model/transaction.dart';
+import '../model/currency.dart';
+import 'currency_service.dart';
 
 class TransactionService {
   List<Transaction> transactions = [];
+  final CurrencyService currencyService;
+
+  TransactionService({CurrencyService? currencyService})
+    : currencyService = currencyService ?? CurrencyService();
 
   // Add transaction
   void addTransaction({required Transaction transaction}) {
@@ -36,6 +42,17 @@ class TransactionService {
       throw Exception('Source and destination cannot be the same!');
     }
 
+    if (transaction.source.currency != Currency.usd &&
+        transaction.source.currency != Currency.khr) {
+      throw Exception('Unsupported source currency!');
+    }
+
+    if (transaction.transactionType == TransactionType.transfer &&
+        transaction.destination!.currency != Currency.usd &&
+        transaction.destination!.currency != Currency.khr) {
+      throw Exception('Unsupported destination currency!');
+    }
+
     // Check source balance
     if (transaction.transactionType != TransactionType.income &&
         transaction.source.balance < transaction.amount) {
@@ -43,14 +60,31 @@ class TransactionService {
     }
 
     // Update account balances
+    double? convertedAmount;
+    double? exchangeRate;
+    if (transaction.transactionType == TransactionType.transfer) {
+      final destination = transaction.destination!;
+      convertedAmount = currencyService.convert(
+        amount: transaction.amount,
+        from: transaction.source.currency,
+        to: destination.currency,
+      );
+      exchangeRate = currencyService.getExchangeRate(
+        from: transaction.source.currency,
+        to: destination.currency,
+      );
+    }
+
     transaction.name = transaction.name.trim();
+    transaction.convertedAmount = convertedAmount;
+    transaction.exchangeRate = exchangeRate;
     if (transaction.transactionType == TransactionType.income) {
       transaction.source.deposit(transaction.amount);
     } else if (transaction.transactionType == TransactionType.expense) {
       transaction.source.withdraw(transaction.amount);
     } else if (transaction.transactionType == TransactionType.transfer) {
       transaction.source.withdraw(transaction.amount);
-      transaction.destination!.deposit(transaction.amount);
+      transaction.destination!.deposit(convertedAmount!);
     }
 
     transactions.add(transaction);
@@ -119,11 +153,12 @@ class TransactionService {
   }
 
   // Get total income
-  double getTotalIncome() {
+  double getTotalIncome({Currency? currency}) {
     double total = 0;
 
     for (Transaction transaction in transactions) {
-      if (transaction.transactionType == TransactionType.income) {
+      if (transaction.transactionType == TransactionType.income &&
+          (currency == null || transaction.source.currency == currency)) {
         total += transaction.amount;
       }
     }
@@ -132,11 +167,12 @@ class TransactionService {
   }
 
   // Get total expense
-  double getTotalExpense() {
+  double getTotalExpense({Currency? currency}) {
     double total = 0;
 
     for (Transaction transaction in transactions) {
-      if (transaction.transactionType == TransactionType.expense) {
+      if (transaction.transactionType == TransactionType.expense &&
+          (currency == null || transaction.source.currency == currency)) {
         total += transaction.amount;
       }
     }

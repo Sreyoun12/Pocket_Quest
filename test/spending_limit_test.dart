@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_quest/model/category.dart';
+import 'package:pocket_quest/model/currency.dart';
 import 'package:pocket_quest/model/spending_limit.dart';
 import 'package:pocket_quest/model/transaction.dart';
 import 'package:pocket_quest/model/wallet.dart';
@@ -206,7 +207,11 @@ void main() {
     test('should calculate spending from expense transactions', () {
       service.createSpendingLimit(spendingLimit: spendingLimit);
 
-      final wallet = Wallet(name: 'My Wallet', balance: 200, currency: 'USD');
+      final wallet = Wallet(
+        name: 'My Wallet',
+        balance: 200,
+        currency: Currency.usd,
+      );
 
       service.transactions.add(
         Transaction(
@@ -226,7 +231,11 @@ void main() {
     test('should return the remaining budget', () {
       service.createSpendingLimit(spendingLimit: spendingLimit);
 
-      final wallet = Wallet(name: 'My Wallet', balance: 200, currency: 'USD');
+      final wallet = Wallet(
+        name: 'My Wallet',
+        balance: 200,
+        currency: Currency.usd,
+      );
 
       service.transactions.add(
         Transaction(
@@ -246,7 +255,11 @@ void main() {
     test('should return overspending status when spending exceeds limit', () {
       service.createSpendingLimit(spendingLimit: spendingLimit);
 
-      final wallet = Wallet(name: 'My Wallet', balance: 200, currency: 'USD');
+      final wallet = Wallet(
+        name: 'My Wallet',
+        balance: 200,
+        currency: Currency.usd,
+      );
 
       service.transactions.add(
         Transaction(
@@ -269,7 +282,11 @@ void main() {
     test('should return underspending status when spending is below limit', () {
       service.createSpendingLimit(spendingLimit: spendingLimit);
 
-      final wallet = Wallet(name: 'My Wallet', balance: 200, currency: 'USD');
+      final wallet = Wallet(
+        name: 'My Wallet',
+        balance: 200,
+        currency: Currency.usd,
+      );
 
       service.transactions.add(
         Transaction(
@@ -292,7 +309,11 @@ void main() {
     test('should ignore transactions outside the spending period', () {
       service.createSpendingLimit(spendingLimit: spendingLimit);
 
-      final wallet = Wallet(name: 'My Wallet', balance: 200, currency: 'USD');
+      final wallet = Wallet(
+        name: 'My Wallet',
+        balance: 200,
+        currency: Currency.usd,
+      );
 
       service.transactions.add(
         Transaction(
