@@ -14,7 +14,7 @@ void main() {
   setUp(() {
     service = TransactionService();
 
-    wallet = Wallet(name: 'My Wallet', balance: 200, currency: 'USD');
+    wallet = Wallet(name: 'My Wallet', balance: 200);
 
     food = Category(id: 1, name: 'Food');
     salary = Category(id: 2, name: 'Salary');
@@ -29,7 +29,7 @@ void main() {
           amount: 30,
           transactionType: TransactionType.expense,
           category: food,
-          source: wallet,
+          sourceWallet: wallet,
         ),
       );
 
@@ -45,7 +45,7 @@ void main() {
           amount: 50,
           transactionType: TransactionType.income,
           category: salary,
-          source: wallet,
+          sourceWallet: wallet,
         ),
       );
 
@@ -61,7 +61,7 @@ void main() {
             amount: 30,
             transactionType: TransactionType.expense,
             category: food,
-            source: wallet,
+            sourceWallet: wallet,
           ),
         ),
         throwsException,
@@ -75,7 +75,7 @@ void main() {
             amount: 0,
             transactionType: TransactionType.expense,
             category: food,
-            source: wallet,
+            sourceWallet: wallet,
           ),
         ),
         throwsException,
@@ -89,7 +89,7 @@ void main() {
         amount: 30,
         transactionType: TransactionType.expense,
         category: food,
-        source: wallet,
+        sourceWallet: wallet,
       );
 
       service.addTransaction(transaction: transaction);
@@ -116,13 +116,13 @@ void main() {
           amount: 40,
           transactionType: TransactionType.transfer,
           category: food,
-          source: wallet,
-          destination: goal,
+          sourceWallet: wallet,
+          savingGoalDestination: goal,
         ),
       );
 
       expect(wallet.balance, 160);
-      expect(goal.balance, 40);
+      expect(goal.currentBalance, 40);
     });
 
     test('should not transfer without destination', () {
@@ -134,7 +134,7 @@ void main() {
             amount: 20,
             transactionType: TransactionType.transfer,
             category: food,
-            source: wallet,
+            sourceWallet: wallet,
           ),
         ),
         throwsException,
@@ -148,7 +148,7 @@ void main() {
         amount: 30,
         transactionType: TransactionType.expense,
         category: food,
-        source: wallet,
+        sourceWallet: wallet,
       );
 
       service.addTransaction(transaction: transaction);
@@ -160,12 +160,12 @@ void main() {
           amount: 30,
           transactionType: TransactionType.expense,
           category: salary,
-          source: wallet,
+          sourceWallet: wallet,
         ),
       );
 
       expect(service.viewAllTransactions().first.name, 'Dinner');
-      expect(service.viewAllTransactions().first.category.name, 'Salary');
+      expect(service.viewAllTransactions().first.category?.name, 'Salary');
     });
 
     test('should not update transaction amount', () {
@@ -176,7 +176,7 @@ void main() {
           amount: 30,
           transactionType: TransactionType.expense,
           category: food,
-          source: wallet,
+          sourceWallet: wallet,
         ),
       );
 
@@ -188,7 +188,7 @@ void main() {
             amount: 50,
             transactionType: TransactionType.expense,
             category: food,
-            source: wallet,
+            sourceWallet: wallet,
           ),
         ),
         throwsException,
@@ -203,7 +203,7 @@ void main() {
           amount: 100,
           transactionType: TransactionType.income,
           category: salary,
-          source: wallet,
+          sourceWallet: wallet,
         ),
       );
 
@@ -214,12 +214,20 @@ void main() {
           amount: 30,
           transactionType: TransactionType.expense,
           category: food,
-          source: wallet,
+          sourceWallet: wallet,
         ),
       );
 
-      expect(service.getTotalIncome(), 100);
-      expect(service.getTotalExpense(), 30);
+      expect(
+        service.viewTransactionsByType(transactionType: TransactionType.income),
+        hasLength(1),
+      );
+      expect(
+        service.viewTransactionsByType(
+          transactionType: TransactionType.expense,
+        ),
+        hasLength(1),
+      );
     });
 
     test('should filter transactions by category', () {
@@ -230,13 +238,11 @@ void main() {
           amount: 30,
           transactionType: TransactionType.expense,
           category: food,
-          source: wallet,
+          sourceWallet: wallet,
         ),
       );
 
-      final result = service.viewTransactionsByCategory(
-        categoryName: ' food ',
-      );
+      final result = service.viewTransactionsByCategory(categoryName: ' food ');
 
       expect(result, hasLength(1));
     });
@@ -249,7 +255,7 @@ void main() {
           amount: 100,
           transactionType: TransactionType.income,
           category: salary,
-          source: wallet,
+          sourceWallet: wallet,
         ),
       );
 

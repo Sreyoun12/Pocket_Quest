@@ -21,17 +21,18 @@ class TransactionService {
 
     // Check transfer
     if (transaction.transactionType == TransactionType.transfer) {
-      if (transaction.savingGoalDestination == null) {
+      if (transaction.destinationWallet == null &&
+          transaction.savingGoalDestination == null) {
         throw Exception('Please select a destination!');
       }
 
-      if (identical(transaction.sourceWallet, transaction.destinationWallet)) {
-        throw Exception('Wallets cannot be the same!');
-      }
-
-      if (transaction.sourceWallet.currency !=
-          transaction.destinationWallet!.currency) {
-        throw Exception('Currencies must be the same!');
+      if (transaction.destinationWallet != null) {
+        if (identical(
+          transaction.sourceWallet,
+          transaction.destinationWallet,
+        )) {
+          throw Exception('Wallets cannot be the same!');
+        }
       }
     }
 

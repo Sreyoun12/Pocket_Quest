@@ -11,9 +11,11 @@ class Transaction {
   double amount;
   final TransactionType transactionType;
   Category? category;
+
   Account sourceWallet;
   Account? destinationWallet;
   SavingGoal? savingGoalDestination;
+
   final DateTime createdAt;
   DateTime updatedAt;
 

@@ -1,10 +1,5 @@
 import 'account.dart';
 
 class Wallet extends Account {
-  Wallet({
-    super.id,
-    required super.name,
-    required super.balance,
-    required super.currency,
-  });
+  Wallet({super.id, required super.name, required super.balance});
 }

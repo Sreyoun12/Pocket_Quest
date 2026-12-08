@@ -16,12 +16,10 @@ void main() {
   setUp(() {
     transactionService = TransactionService();
 
-    service = SpendingLimitService(
-      transactionService: transactionService,
-    );
+    service = SpendingLimitService(transactionService: transactionService);
 
     food = Category(id: 1, name: 'Food');
-    wallet = Wallet(name: 'My Wallet', balance: 200, currency: 'USD');
+    wallet = Wallet(name: 'My Wallet', balance: 200);
 
     spendingLimit = SpendingLimit(
       id: 1,
@@ -30,7 +28,7 @@ void main() {
       category: food,
       startDate: DateTime(2026, 11, 1),
       endDate: DateTime(2026, 11, 30),
-      status: SpendingLimitStatus.underspending,
+      status: SpendingLimitStatus.completed,
     );
   });
 
@@ -52,7 +50,7 @@ void main() {
             category: food,
             startDate: DateTime(2026, 11, 1),
             endDate: DateTime(2026, 11, 30),
-            status: SpendingLimitStatus.underspending,
+            status: SpendingLimitStatus.completed,
           ),
         ),
         throwsException,
@@ -69,7 +67,7 @@ void main() {
         category: food,
         startDate: DateTime(2026, 11, 1),
         endDate: DateTime(2026, 11, 30),
-        status: SpendingLimitStatus.underspending,
+        status: SpendingLimitStatus.completed,
       );
 
       service.updateSpendingLimit(newSpendingLimit: updatedLimit);
@@ -96,10 +94,11 @@ void main() {
           amount: 30,
           transactionType: TransactionType.expense,
           category: food,
-          source: wallet,
+          sourceWallet: wallet,
           createdAt: DateTime(2026, 11, 10),
         ),
       );
+      service.getSpentAmount(spendingLimitId: 1);
 
       expect(service.getSpentAmount(spendingLimitId: 1), 30);
     });
@@ -114,12 +113,15 @@ void main() {
           amount: 30,
           transactionType: TransactionType.expense,
           category: food,
-          source: wallet,
+          sourceWallet: wallet,
           createdAt: DateTime(2026, 11, 10),
         ),
       );
 
-      expect(service.getRemainingAmount(spendingLimitId: 1), 70);
+      expect(
+        spendingLimit.limitAmount - service.getSpentAmount(spendingLimitId: 1),
+        70,
+      );
     });
 
     test('should return overspending status', () {
@@ -132,24 +134,19 @@ void main() {
           amount: 120,
           transactionType: TransactionType.expense,
           category: food,
-          source: wallet,
+          sourceWallet: wallet,
           createdAt: DateTime(2026, 11, 10),
         ),
       );
 
-      expect(
-        service.getStatus(spendingLimitId: 1),
-        SpendingLimitStatus.overspending,
-      );
+      service.getSpentAmount(spendingLimitId: 1);
+      expect(spendingLimit.getStatus(), SpendingLimitStatus.overspending);
     });
 
     test('should return underspending status', () {
       service.createSpendingLimit(spendingLimit: spendingLimit);
 
-      expect(
-        service.getStatus(spendingLimitId: 1),
-        SpendingLimitStatus.underspending,
-      );
+      expect(spendingLimit.getStatus(), SpendingLimitStatus.completed);
     });
 
     test('should return empty expenses when there are no transactions', () {

@@ -1,6 +1,6 @@
 import 'category.dart';
 
-enum SpendingLimitStatus { inProgress, completed, overspending, underspending }
+enum SpendingLimitStatus { inProgress, completed, overspending }
 
 class SpendingLimit {
   final int? id;
@@ -40,12 +40,10 @@ class SpendingLimit {
     }
 
     // Period has ended
-    if (currentSpending > limitAmount) {
-      return SpendingLimitStatus.overspending;
-    } else if (currentSpending == limitAmount) {
+    if (currentSpending == limitAmount || currentSpending < limitAmount) {
       return SpendingLimitStatus.completed;
     } else {
-      return SpendingLimitStatus.underspending;
+      return SpendingLimitStatus.overspending;
     }
   }
 }

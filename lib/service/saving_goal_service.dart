@@ -102,11 +102,9 @@ class SavingGoalService {
       throw Exception('Completed goal cannot be deleted!');
     }
 
-    if (goal.currentBalance > 0) {
-      throw Exception('Please withdraw the saved money before deleting!');
-    }
-
     goals.remove(goal);
+    // Remove all transactions related to this goal
+    transactionService.removeTransactionsByGoal(goalId: goalId);
   }
 
   // View all goals
