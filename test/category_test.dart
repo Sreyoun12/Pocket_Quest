@@ -25,18 +25,13 @@ void main() {
       );
     });
 
-    test('should not add an empty category name', () {
-      expect(
-        () => service.addCategory(categoryId: 1, categoryName: ''),
-        throwsException,
-      );
-    });
-
-    test('should not add a category name with only spaces', () {
-      expect(
-        () => service.addCategory(categoryId: 1, categoryName: '   '),
-        throwsException,
-      );
+    test('should not add an empty or whitespace-only category name', () {
+      for (final name in ['', '   ']) {
+        expect(
+          () => service.addCategory(categoryId: 1, categoryName: name),
+          throwsException,
+        );
+      }
     });
   });
 

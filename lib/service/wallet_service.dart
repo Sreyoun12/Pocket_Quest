@@ -19,12 +19,14 @@ class WalletService {
       throw Exception('Invalid wallet balance!');
     }
 
-    _wallets.add(Wallet(id: _nextId, name: name.trim(), balance: balance));
+    _wallets.add(
+      Wallet(
+        id: _nextId,
+        name: name.trim(),
+        currentBalance: balance,
+        virtualBalance: balance,
+      ),
+    );
     _nextId++;
-  }
-
-  // Get current balance
-  double getCurrentBalance(Wallet wallet) {
-    return wallet.balance;
   }
 }

@@ -1,4 +1,5 @@
-import '../model/account.dart';
+import 'package:pocket_quest/model/wallet.dart';
+
 import '../model/transaction.dart';
 import '../model/saving_goal.dart';
 import 'transaction_service.dart';
@@ -35,11 +36,6 @@ class SavingGoalService {
       );
     }
 
-    // Check dates
-    if (!goal.endDate.isAfter(goal.startDate)) {
-      throw Exception('End date must be after start date!');
-    }
-
     goals.add(goal);
   }
 
@@ -56,8 +52,8 @@ class SavingGoalService {
       throw Exception('Goal does not exist!');
     }
 
-    // Check completed goal
-    if (oldGoal.getGoalStatus() == GoalStatus.complete) {
+    // Check if goal is completed
+    if (oldGoal.status == GoalStatus.completed) {
       throw Exception('Completed goal cannot be updated!');
     }
 
@@ -78,16 +74,9 @@ class SavingGoalService {
       throw Exception('Target amount cannot be less than current balance!');
     }
 
-    // Check dates
-    if (!goal.endDate.isAfter(goal.startDate)) {
-      throw Exception('End date must be after start date!');
-    }
-
     // Update goal
     oldGoal.name = goal.name.trim();
     oldGoal.targetAmount = goal.targetAmount;
-    oldGoal.startDate = goal.startDate;
-    oldGoal.endDate = goal.endDate;
   }
 
   // Delete goal
@@ -98,7 +87,7 @@ class SavingGoalService {
       throw Exception('Goal not found!');
     }
 
-    if (goal.getGoalStatus() == GoalStatus.complete) {
+    if (goal.status == GoalStatus.completed) {
       throw Exception('Completed goal cannot be deleted!');
     }
 
@@ -112,22 +101,11 @@ class SavingGoalService {
     return List.unmodifiable(goals);
   }
 
-  // Get goal duration
-  Duration getGoalPeriod({required int goalId}) {
-    SavingGoal? goal = getSavingGoalOrNull(goalId: goalId);
-
-    if (goal == null) {
-      throw Exception('Goal not found!');
-    }
-
-    return goal.endDate.difference(goal.startDate);
-  }
-
   // Add money to goal
   void addMoney({
     required int goalId,
     required double amount,
-    required Account source,
+    required Wallet source,
   }) {
     SavingGoal? goal = getSavingGoalOrNull(goalId: goalId);
 
@@ -139,7 +117,7 @@ class SavingGoalService {
       throw Exception('Invalid amount!');
     }
 
-    if (goal.getGoalStatus() == GoalStatus.complete) {
+    if (goal.status == GoalStatus.completed) {
       throw Exception('Goal is already completed!');
     }
 
@@ -156,6 +134,49 @@ class SavingGoalService {
         savingGoalDestination: goal,
       ),
     );
+  }
+
+  //Filter goals by status
+  List<SavingGoal> filterGoalsByStatus({required GoalStatus status}) {
+    return goals.where((goal) => goal.status == status).toList();
+  }
+
+  //set goal status to completed
+  void completeGoal({required int goalId}) {
+    SavingGoal? goal = getSavingGoalOrNull(goalId: goalId);
+
+    if (goal == null) {
+      throw Exception('Goal not found!');
+    }
+
+    if (goal.status == GoalStatus.completed) {
+      throw Exception('Goal is already completed!');
+    }
+
+    if (goal.currentBalance < goal.targetAmount) {
+      throw Exception(
+        'Cannot complete goal. Current balance is less than target amount.',
+      );
+    }
+
+    goal.status = GoalStatus.completed;
+  }
+
+  //get all completed goals
+  List<SavingGoal> getCompletedGoals() {
+    return goals.where((goal) => goal.status == GoalStatus.completed).toList();
+  }
+
+  //get all not completed goals
+  List<SavingGoal> getNotCompletedGoals() {
+    return goals
+        .where((goal) => goal.status == GoalStatus.notCompleted)
+        .toList();
+  }
+
+  //get goal length by status
+  int getGoalCountByStatus({required GoalStatus status}) {
+    return goals.where((goal) => goal.status == status).length;
   }
 
   // Find goal

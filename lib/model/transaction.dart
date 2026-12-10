@@ -1,6 +1,6 @@
 import 'package:pocket_quest/model/saving_goal.dart';
+import 'package:pocket_quest/model/wallet.dart';
 
-import 'account.dart';
 import 'category.dart';
 
 enum TransactionType { income, transfer, expense }
@@ -12,8 +12,8 @@ class Transaction {
   final TransactionType transactionType;
   Category? category;
 
-  Account sourceWallet;
-  Account? destinationWallet;
+  Wallet sourceWallet;
+  Wallet? destinationWallet;
   SavingGoal? savingGoalDestination;
 
   final DateTime createdAt;
@@ -26,8 +26,8 @@ class Transaction {
     required this.transactionType,
     this.category,
     required this.sourceWallet,
-    this.destinationWallet,
     this.savingGoalDestination,
+    this.destinationWallet,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) : createdAt = createdAt ?? DateTime.now(),

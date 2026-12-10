@@ -12,15 +12,11 @@ void main() {
   setUp(() {
     transactionService = TransactionService();
     service = SavingGoalService(transactionService: transactionService);
-
-    final startDate = DateTime.now();
     goal = SavingGoal(
       id: 1,
       name: 'Get a new phone',
       currentBalance: 50,
       targetAmount: 200,
-      startDate: startDate,
-      endDate: startDate.add(const Duration(days: 30)),
     );
   });
 
@@ -39,42 +35,19 @@ void main() {
 
     test('should reject invalid goal information', () {
       final invalidGoals = [
-        SavingGoal(
-          id: 2,
-          name: ' ',
-          targetAmount: 100,
-          startDate: DateTime.now(),
-          endDate: DateTime.now().add(const Duration(days: 30)),
-        ),
-        SavingGoal(
-          id: 3,
-          name: 'New Phone',
-          targetAmount: 0,
-          startDate: DateTime.now(),
-          endDate: DateTime.now().add(const Duration(days: 30)),
-        ),
+        SavingGoal(id: 2, name: ' ', targetAmount: 100),
+        SavingGoal(id: 3, name: 'New Phone', targetAmount: 0),
         SavingGoal(
           id: 4,
           name: 'New Phone',
           targetAmount: 100,
           currentBalance: -10,
-          startDate: DateTime.now(),
-          endDate: DateTime.now().add(const Duration(days: 30)),
         ),
         SavingGoal(
           id: 5,
           name: 'New Phone',
           targetAmount: 100,
           currentBalance: 150,
-          startDate: DateTime.now(),
-          endDate: DateTime.now().add(const Duration(days: 30)),
-        ),
-        SavingGoal(
-          id: 6,
-          name: 'New Phone',
-          targetAmount: 100,
-          startDate: DateTime(2026, 12, 20),
-          endDate: DateTime(2026, 12, 10),
         ),
       ];
 
@@ -88,7 +61,7 @@ void main() {
   });
 
   group('Update Saving Goal', () {
-    test('should update goal information', () {
+    test('should update goal name and target amount', () {
       service.createSavingGoal(goal: goal);
 
       final updatedGoal = SavingGoal(
@@ -96,14 +69,13 @@ void main() {
         name: 'Get a new laptop',
         targetAmount: 300,
         currentBalance: 50,
-        startDate: goal.startDate,
-        endDate: goal.endDate,
       );
 
       service.updateSavingGoal(goal: updatedGoal);
 
       expect(service.viewAllSavingGoal().first.name, 'Get a new laptop');
       expect(service.viewAllSavingGoal().first.targetAmount, 300);
+      expect(service.viewAllSavingGoal().first.currentBalance, 50);
     });
 
     test('should reject updating a missing goal', () {
@@ -114,29 +86,18 @@ void main() {
       service.createSavingGoal(goal: goal);
 
       final invalidGoals = [
-        SavingGoal(
-          id: 1,
-          name: '',
-          targetAmount: 200,
-          currentBalance: 50,
-          startDate: goal.startDate,
-          endDate: goal.endDate,
-        ),
+        SavingGoal(id: 1, name: '', targetAmount: 200, currentBalance: 50),
         SavingGoal(
           id: 1,
           name: 'New Phone',
           targetAmount: 0,
           currentBalance: 50,
-          startDate: goal.startDate,
-          endDate: goal.endDate,
         ),
         SavingGoal(
           id: 1,
           name: 'New Phone',
           targetAmount: 40,
           currentBalance: 50,
-          startDate: goal.startDate,
-          endDate: goal.endDate,
         ),
       ];
 
@@ -154,8 +115,7 @@ void main() {
         name: 'Completed Goal',
         targetAmount: 100,
         currentBalance: 100,
-        startDate: DateTime.now(),
-        endDate: DateTime.now().add(const Duration(days: 30)),
+        status: GoalStatus.completed,
       );
 
       service.createSavingGoal(goal: completedGoal);
@@ -165,8 +125,6 @@ void main() {
         name: 'Updated Goal',
         targetAmount: 200,
         currentBalance: 100,
-        startDate: completedGoal.startDate,
-        endDate: completedGoal.endDate,
       );
 
       expect(
@@ -178,13 +136,7 @@ void main() {
 
   group('Remove Saving Goal', () {
     test('should remove an empty saving goal', () {
-      final emptyGoal = SavingGoal(
-        id: 2,
-        name: 'New Phone',
-        targetAmount: 200,
-        startDate: goal.startDate,
-        endDate: goal.endDate,
-      );
+      final emptyGoal = SavingGoal(id: 2, name: 'New Phone', targetAmount: 200);
 
       service.createSavingGoal(goal: emptyGoal);
       service.removeSavingGoal(goalId: 2);
@@ -192,12 +144,21 @@ void main() {
       expect(service.viewAllSavingGoal(), isEmpty);
     });
 
-    test('should reject removing a funded goal', () {
+    test('should remove a funded goal that is not completed', () {
       service.createSavingGoal(goal: goal);
+      final wallet = Wallet(
+        name: 'My Wallet',
+        currentBalance: 100,
+        virtualBalance: 100,
+      );
+      service.addMoney(goalId: 1, amount: 25, source: wallet);
 
-      expect(() => service.removeSavingGoal(goalId: 1), throwsException);
-      expect(service.viewAllSavingGoal(), contains(goal));
-      expect(goal.currentBalance, 50);
+      service.removeSavingGoal(goalId: 1);
+
+      expect(service.viewAllSavingGoal(), isNot(contains(goal)));
+      expect(wallet.currentBalance, 100);
+      expect(wallet.virtualBalance, 100);
+      expect(transactionService.transactions, isEmpty);
     });
 
     test('should reject removing a missing goal', () {
@@ -210,8 +171,7 @@ void main() {
         name: 'Completed Goal',
         targetAmount: 100,
         currentBalance: 100,
-        startDate: DateTime.now(),
-        endDate: DateTime.now().add(const Duration(days: 30)),
+        status: GoalStatus.completed,
       );
 
       service.createSavingGoal(goal: completedGoal);
@@ -226,8 +186,6 @@ void main() {
         id: 2,
         name: 'Get a new laptop',
         targetAmount: 500,
-        startDate: DateTime.now(),
-        endDate: DateTime.now().add(const Duration(days: 60)),
       );
 
       service.createSavingGoal(goal: goal);
@@ -246,41 +204,52 @@ void main() {
       expect(service.getSavingGoalOrNull(goalId: 1), same(goal));
       expect(service.getSavingGoalOrNull(goalId: 99), isNull);
     });
-  });
 
-  group('Goal Period', () {
-    test('should return the goal period', () {
-      final startDate = DateTime(2026, 12, 1);
-      final periodGoal = SavingGoal(
-        id: 4,
-        name: 'New Goal',
+    test('should filter goals by status', () {
+      final completedGoal = SavingGoal(
+        id: 2,
+        name: 'Completed',
         targetAmount: 100,
-        startDate: startDate,
-        endDate: startDate.add(const Duration(days: 30)),
+        currentBalance: 100,
+        status: GoalStatus.completed,
       );
+      service.createSavingGoal(goal: goal);
+      service.createSavingGoal(goal: completedGoal);
 
-      service.createSavingGoal(goal: periodGoal);
-
-      expect(service.getGoalPeriod(goalId: 4), const Duration(days: 30));
+      expect(
+        service.filterGoalsByStatus(status: GoalStatus.completed),
+        contains(completedGoal),
+      );
+      expect(service.getNotCompletedGoals(), contains(goal));
+      expect(service.getCompletedGoals(), contains(completedGoal));
+      expect(service.getGoalCountByStatus(status: GoalStatus.notCompleted), 1);
     });
   });
 
   group('Add Money', () {
     test('should transfer money into a goal', () {
-      goal.currentBalance = 50;
       service.createSavingGoal(goal: goal);
-      final wallet = Wallet(name: 'My Wallet', balance: 100);
+      final wallet = Wallet(
+        name: 'My Wallet',
+        currentBalance: 100,
+        virtualBalance: 100,
+      );
 
       service.addMoney(goalId: 1, amount: 50, source: wallet);
 
       expect(goal.currentBalance, 100);
-      expect(wallet.balance, 50);
+      expect(wallet.currentBalance, 100);
+      expect(wallet.virtualBalance, 50);
       expect(transactionService.transactions, hasLength(1));
     });
 
     test('should reject zero or negative deposits', () {
       service.createSavingGoal(goal: goal);
-      final wallet = Wallet(name: 'My Wallet', balance: 100);
+      final wallet = Wallet(
+        name: 'My Wallet',
+        currentBalance: 100,
+        virtualBalance: 100,
+      );
 
       for (final amount in [0.0, -10.0]) {
         expect(
@@ -292,7 +261,11 @@ void main() {
 
     test('should reject deposits exceeding the remaining target', () {
       service.createSavingGoal(goal: goal);
-      final wallet = Wallet(name: 'My Wallet', balance: 300);
+      final wallet = Wallet(
+        name: 'My Wallet',
+        currentBalance: 300,
+        virtualBalance: 300,
+      );
 
       expect(
         () => service.addMoney(goalId: 1, amount: 200, source: wallet),
@@ -301,7 +274,11 @@ void main() {
     });
 
     test('should reject deposits for missing or completed goals', () {
-      final wallet = Wallet(name: 'My Wallet', balance: 100);
+      final wallet = Wallet(
+        name: 'My Wallet',
+        currentBalance: 100,
+        virtualBalance: 100,
+      );
 
       expect(
         () => service.addMoney(goalId: 99, amount: 10, source: wallet),
@@ -313,8 +290,7 @@ void main() {
         name: 'Completed',
         targetAmount: 100,
         currentBalance: 100,
-        startDate: DateTime.now(),
-        endDate: DateTime.now().add(const Duration(days: 30)),
+        status: GoalStatus.completed,
       );
 
       service.createSavingGoal(goal: completedGoal);
@@ -322,6 +298,29 @@ void main() {
         () => service.addMoney(goalId: 2, amount: 10, source: wallet),
         throwsException,
       );
+    });
+  });
+
+  group('Complete Goal', () {
+    test('should complete a fully funded goal', () {
+      final fundedGoal = SavingGoal(
+        id: 2,
+        name: 'Funded',
+        targetAmount: 100,
+        currentBalance: 100,
+      );
+      service.createSavingGoal(goal: fundedGoal);
+
+      service.completeGoal(goalId: 2);
+
+      expect(fundedGoal.status, GoalStatus.completed);
+      expect(service.getCompletedGoals(), contains(fundedGoal));
+    });
+
+    test('should reject completing an underfunded goal', () {
+      service.createSavingGoal(goal: goal);
+
+      expect(() => service.completeGoal(goalId: 1), throwsException);
     });
   });
 }

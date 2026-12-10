@@ -16,7 +16,8 @@ void main() {
 
       expect(wallets, hasLength(1));
       expect(wallets.first.name, 'My Wallet');
-      expect(wallets.first.balance, 100);
+      expect(wallets.first.currentBalance, 100);
+      expect(wallets.first.virtualBalance, 100);
     });
 
     test('should not create wallet with invalid information', () {
@@ -31,14 +32,6 @@ void main() {
       );
     });
 
-    test('should return current wallet balance', () {
-      service.createWallet(name: 'My Wallet', balance: 100);
-
-      final wallet = service.getAllWallets().first;
-
-      expect(service.getCurrentBalance(wallet), 100);
-    });
-
     test('should calculate total balance across wallets', () {
       service.createWallet(name: 'Wallet 1', balance: 100);
 
@@ -48,7 +41,10 @@ void main() {
 
       final wallets = service.getAllWallets();
       expect(
-        wallets.fold<double>(0, (total, wallet) => total + wallet.balance),
+        wallets.fold<double>(
+          0,
+          (total, wallet) => total + wallet.currentBalance,
+        ),
         5300,
       );
     });
