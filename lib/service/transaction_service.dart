@@ -1,3 +1,4 @@
+import '../model/category.dart';
 import '../model/saving_goal.dart';
 import '../model/transaction.dart';
 
@@ -12,11 +13,6 @@ class TransactionService {
 
     if (!transaction.amount.isFinite || transaction.amount <= 0) {
       throw Exception('Transaction amount must be greater than 0!');
-    }
-
-    if (transaction.category != null &&
-        transaction.category!.name.trim().isEmpty) {
-      throw Exception('Category cannot be empty!');
     }
 
     if (transaction.id != null &&
@@ -79,6 +75,22 @@ class TransactionService {
     transactions.add(transaction);
   }
 
+  // Record spending from money already reserved for a saving goal.
+  void addGoalExpense({required Transaction transaction}) {
+    if (transaction.name.trim().isEmpty) {
+      throw Exception('Transaction name cannot be empty!');
+    }
+    if (!transaction.amount.isFinite || transaction.amount <= 0) {
+      throw Exception('Transaction amount must be greater than 0!');
+    }
+    if (transaction.transactionType != TransactionType.expense ||
+        transaction.savingGoalDestination == null) {
+      throw Exception('Goal spending must be an expense for a goal.');
+    }
+    transaction.sourceWallet.spendReserved(transaction.amount);
+    transactions.add(transaction);
+  }
+
   // Update transaction
   void updateTransaction({required Transaction transaction}) {
     if (transaction.id == null) {
@@ -93,10 +105,8 @@ class TransactionService {
       throw Exception('Transaction not found!');
     }
 
-    if (transaction.name.trim().isEmpty ||
-        transaction.category != null &&
-            transaction.category!.name.trim().isEmpty) {
-      throw Exception('Name and category cannot be empty!');
+    if (transaction.name.trim().isEmpty) {
+      throw Exception('Name cannot be empty!');
     }
 
     if (transaction.amount != oldTransaction.amount ||
@@ -189,32 +199,24 @@ class TransactionService {
   }
 
   // View expenses by category
-  List<Transaction> viewTransactionsByCategory({required String categoryName}) {
-    return _viewByCategory(categoryName, TransactionType.expense);
+  List<Transaction> viewTransactionsByCategory({required Category category}) {
+    return _viewByCategory(category, TransactionType.expense);
   }
 
   // View income by category
-  List<Transaction> viewIncomeByCategory({required String categoryName}) {
-    return _viewByCategory(categoryName, TransactionType.income);
+  List<Transaction> viewIncomeByCategory({required Category category}) {
+    return _viewByCategory(category, TransactionType.income);
   }
 
   // View transfers by category
-  List<Transaction> viewTransfersByCategory({required String categoryName}) {
-    return _viewByCategory(categoryName, TransactionType.transfer);
+  List<Transaction> viewTransfersByCategory({required Category category}) {
+    return _viewByCategory(category, TransactionType.transfer);
   }
 
   // Find transactions by category
-  List<Transaction> _viewByCategory(String categoryName, TransactionType type) {
-    String name = categoryName.trim().toLowerCase();
-
-    if (name.isEmpty) {
-      throw Exception('Category name cannot be empty!');
-    }
-
+  List<Transaction> _viewByCategory(Category category, TransactionType type) {
     return transactions.where((t) {
-      return t.transactionType == type &&
-          t.category != null &&
-          t.category!.name.trim().toLowerCase() == name;
+      return t.transactionType == type && t.category == category;
     }).toList();
   }
 

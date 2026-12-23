@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../model/saving_goal.dart';
+import '../../model/transaction.dart';
 import '../../service/saving_goal_service.dart';
 import '../../service/wallet_service.dart';
 import '../widgets/app_navigation_bar.dart';
@@ -304,7 +305,11 @@ class _GoalDetailScreenState extends State<_GoalDetailScreen> {
     final goal = widget.goal;
     final contributions = widget.service.transactionService
         .viewAllTransactions()
-        .where((transaction) => transaction.savingGoalDestination == goal)
+        .where(
+          (transaction) =>
+              transaction.savingGoalDestination == goal &&
+              transaction.transactionType == TransactionType.transfer,
+        )
         .toList();
     final progress = (goal.currentBalance / goal.targetAmount).clamp(0.0, 1.0);
 

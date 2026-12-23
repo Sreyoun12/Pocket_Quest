@@ -160,6 +160,31 @@ class SavingGoalService {
       );
     }
 
+    // Spend each contribution from the wallet that funded the goal.
+    final contributions = transactionService
+        .viewAllTransactions()
+        .where((transaction) => transaction.savingGoalDestination == goal)
+        .toList();
+    final contributedAmount = contributions.fold<double>(
+      0,
+      (total, transaction) => total + transaction.amount,
+    );
+    if ((contributedAmount - goal.currentBalance).abs() > 0.000001) {
+      throw Exception('Goal funds do not match their contribution records.');
+    }
+
+    for (final contribution in contributions) {
+      transactionService.addGoalExpense(
+        transaction: Transaction(
+          name: 'Complete goal: ${goal.name}',
+          amount: contribution.amount,
+          transactionType: TransactionType.expense,
+          sourceWallet: contribution.sourceWallet,
+          savingGoalDestination: goal,
+        ),
+      );
+    }
+
     goal.status = GoalStatus.completed;
   }
 

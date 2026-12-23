@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_quest/model/saving_goal.dart';
+import 'package:pocket_quest/model/transaction.dart';
 import 'package:pocket_quest/model/wallet.dart';
 import 'package:pocket_quest/service/saving_goal_service.dart';
 import 'package:pocket_quest/service/transaction_service.dart';
@@ -303,18 +304,26 @@ void main() {
 
   group('Complete Goal', () {
     test('should complete a fully funded goal', () {
-      final fundedGoal = SavingGoal(
-        id: 2,
-        name: 'Funded',
-        targetAmount: 100,
-        currentBalance: 100,
-      );
+      final fundedGoal = SavingGoal(id: 2, name: 'Funded', targetAmount: 100);
       service.createSavingGoal(goal: fundedGoal);
+      final wallet = Wallet(
+        name: 'My Wallet',
+        currentBalance: 100,
+        virtualBalance: 100,
+      );
+      service.addMoney(goalId: 2, amount: 100, source: wallet);
 
       service.completeGoal(goalId: 2);
 
       expect(fundedGoal.status, GoalStatus.completed);
       expect(service.getCompletedGoals(), contains(fundedGoal));
+      expect(wallet.currentBalance, 0);
+      expect(
+        transactionService.viewTransactionsByType(
+          transactionType: TransactionType.expense,
+        ),
+        hasLength(1),
+      );
     });
 
     test('should reject completing an underfunded goal', () {

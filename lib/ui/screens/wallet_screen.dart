@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../model/category.dart';
 import '../../model/transaction.dart';
 import '../../model/wallet.dart';
-import '../../service/category_service.dart';
 import '../../service/transaction_service.dart';
 import '../../service/wallet_service.dart';
 import '../widgets/app_navigation_bar.dart';
@@ -12,7 +12,6 @@ class WalletScreen extends StatefulWidget {
   const WalletScreen({
     required this.walletService,
     required this.transactionService,
-    required this.categoryService,
     required this.onChanged,
     required this.onTabSelected,
     super.key,
@@ -20,7 +19,6 @@ class WalletScreen extends StatefulWidget {
 
   final WalletService walletService;
   final TransactionService transactionService;
-  final CategoryService categoryService;
   final VoidCallback onChanged;
   final ValueChanged<int> onTabSelected;
 
@@ -41,10 +39,7 @@ class _WalletScreenState extends State<WalletScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: true,
-        title: const Text('My Wallets'),
-      ),
+      appBar: AppBar(centerTitle: true, title: const Text('My Wallets')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
         children: [
@@ -118,7 +113,6 @@ class _WalletScreenState extends State<WalletScreen> {
           builder: (_) => _WalletDetailScreen(
             wallet: wallet,
             transactionService: widget.transactionService,
-            categoryService: widget.categoryService,
             onTabSelected: widget.onTabSelected,
             onChanged: () {
               setState(() {});
@@ -190,14 +184,12 @@ class _WalletDetailScreen extends StatefulWidget {
   const _WalletDetailScreen({
     required this.wallet,
     required this.transactionService,
-    required this.categoryService,
     required this.onTabSelected,
     required this.onChanged,
   });
 
   final Wallet wallet;
   final TransactionService transactionService;
-  final CategoryService categoryService;
   final ValueChanged<int> onTabSelected;
   final VoidCallback onChanged;
 
@@ -288,7 +280,6 @@ class _WalletDetailScreenState extends State<_WalletDetailScreen> {
                     builder: (_) => _WalletHistoryScreen(
                       wallet: widget.wallet,
                       transactions: widget.transactionService,
-                      categories: widget.categoryService,
                       onTabSelected: widget.onTabSelected,
                     ),
                   ),
@@ -345,8 +336,10 @@ class _WalletDetailScreenState extends State<_WalletDetailScreen> {
       nameLabel: 'Name',
       amountLabel: 'Amount',
       noteLabel: 'Note (optional)',
-      categories: widget.categoryService.viewAllCategories(),
-      defaultCategoryName: type == TransactionType.income ? 'Salary' : 'Other',
+      categories: Category.values,
+      defaultCategory: type == TransactionType.income
+          ? Category.salary
+          : Category.other,
     );
     if (input == null || !mounted) return;
 
@@ -374,13 +367,11 @@ class _WalletHistoryScreen extends StatefulWidget {
   const _WalletHistoryScreen({
     required this.wallet,
     required this.transactions,
-    required this.categories,
     required this.onTabSelected,
   });
 
   final Wallet wallet;
   final TransactionService transactions;
-  final CategoryService categories;
   final ValueChanged<int> onTabSelected;
 
   @override
@@ -389,7 +380,7 @@ class _WalletHistoryScreen extends StatefulWidget {
 
 class _WalletHistoryScreenState extends State<_WalletHistoryScreen> {
   TransactionType? _type;
-  String? _category;
+  Category? _category;
 
   @override
   Widget build(BuildContext context) {
@@ -401,18 +392,18 @@ class _WalletHistoryScreenState extends State<_WalletHistoryScreen> {
       if (_type != null && item.transactionType != _type) {
         continue;
       }
-      if (_category != null && item.category?.name != _category) {
+      if (_category != null && item.category != _category) {
         continue;
       }
       items.add(item);
     }
 
-    final categoryItems = <DropdownMenuItem<String?>>[
+    final categoryItems = <DropdownMenuItem<Category?>>[
       const DropdownMenuItem(value: null, child: Text('All categories')),
     ];
-    for (final category in widget.categories.viewAllCategories()) {
+    for (final category in Category.values) {
       categoryItems.add(
-        DropdownMenuItem(value: category.name, child: Text(category.name)),
+        DropdownMenuItem(value: category, child: Text(category.label)),
       );
     }
 
@@ -439,7 +430,7 @@ class _WalletHistoryScreenState extends State<_WalletHistoryScreen> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-            child: DropdownButtonFormField<String?>(
+            child: DropdownButtonFormField<Category?>(
               initialValue: _category,
               decoration: const InputDecoration(
                 labelText: 'Category',
@@ -521,7 +512,7 @@ Widget _transactionTile(Transaction transaction, Wallet wallet) {
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),
       subtitle: Text(
-        '${transaction.category?.name ?? 'Transfer'} · '
+        '${transaction.category?.label ?? 'Transfer'} · '
         '${transaction.createdAt.day}/${transaction.createdAt.month}',
       ),
       trailing: Text(

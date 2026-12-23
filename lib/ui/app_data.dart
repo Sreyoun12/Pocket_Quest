@@ -1,6 +1,6 @@
 import '../model/saving_goal.dart';
+import '../model/category.dart';
 import '../model/transaction.dart';
-import '../service/category_service.dart';
 import '../service/saving_goal_service.dart';
 import '../service/transaction_service.dart';
 import '../service/wallet_service.dart';
@@ -8,7 +8,6 @@ import '../service/wallet_service.dart';
 class AppData {
   final walletService = WalletService();
   final transactionService = TransactionService();
-  final categoryService = CategoryService();
   late final savingGoalService = SavingGoalService(
     transactionService: transactionService,
   );
@@ -17,50 +16,7 @@ class AppData {
     walletService.createWallet(name: 'Cash', balance: 300);
     walletService.createWallet(name: 'ABA Bank', balance: 1130);
 
-    final categoryNames = [
-      'Food',
-      'Groceries',
-      'Dining',
-      'Shopping',
-      'Transportation',
-      'Fuel',
-      'Housing',
-      'Utilities',
-      'Health',
-      'Education',
-      'Entertainment',
-      'Personal Care',
-      'Insurance',
-      'Travel',
-      'Subscriptions',
-      'Household',
-      'Family',
-      'Pets',
-      'Gifts & Donations',
-      'Fees & Charges',
-      'Other',
-      'Salary',
-      'Business',
-      'Freelance',
-      'Investments',
-      'Rental Income',
-      'Bonus',
-      'Gift',
-      'Refund',
-    ];
-
-    for (final name in categoryNames) {
-      categoryService.addCategory(
-        categoryId: categoryService.categories.length + 1,
-        categoryName: name,
-      );
-    }
-
     final bank = walletService.getAllWallets()[1];
-    final categories = {
-      for (final category in categoryService.viewAllCategories())
-        category.name: category,
-    };
     final now = DateTime.now();
     const monthlyIncome = [1900.0, 1900.0, 1200.0, 1900.0, 1300.0, 1900.0];
     const monthlyExpenses = [1800.0, 1750.0, 1100.0, 1700.0, 1300.0, 1800.0];
@@ -74,7 +30,7 @@ class AppData {
           name: 'Monthly salary',
           amount: monthlyIncome[index],
           transactionType: TransactionType.income,
-          category: categories['Salary'],
+          category: Category.salary,
           sourceWallet: bank,
           createdAt: date,
         ),
@@ -92,7 +48,12 @@ class AppData {
       amounts.add(
         total - amounts.fold<double>(0, (sum, amount) => sum + amount),
       );
-      final expenseCategories = ['Food', 'Shopping', 'Transportation', 'Other'];
+      const expenseCategories = [
+        Category.food,
+        Category.shopping,
+        Category.transportation,
+        Category.other,
+      ];
 
       for (
         var categoryIndex = 0;
@@ -102,10 +63,10 @@ class AppData {
         transactionService.addTransaction(
           transaction: Transaction(
             id: transactionId++,
-            name: expenseCategories[categoryIndex],
+            name: expenseCategories[categoryIndex].label,
             amount: amounts[categoryIndex],
             transactionType: TransactionType.expense,
-            category: categories[expenseCategories[categoryIndex]],
+            category: expenseCategories[categoryIndex],
             sourceWallet: bank,
             createdAt: date.add(Duration(minutes: categoryIndex)),
           ),

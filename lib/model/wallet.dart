@@ -54,6 +54,17 @@ class Wallet {
     _virtualBalance -= amount;
   }
 
+  // Spend money that was already set aside for a saving goal.
+  void spendReserved(double amount) {
+    if (!amount.isFinite || amount <= 0) {
+      throw Exception('Withdrawal amount must be greater than zero.');
+    }
+    if (amount > _currentBalance || amount > _currentBalance - _virtualBalance) {
+      throw Exception('Insufficient reserved balance for withdrawal.');
+    }
+    _currentBalance -= amount;
+  }
+
   void depositToVirtual(double amount) {
     if (!amount.isFinite || amount <= 0) {
       throw Exception('Virtual deposit amount must be greater than zero.');

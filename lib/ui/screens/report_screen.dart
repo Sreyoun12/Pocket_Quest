@@ -4,17 +4,14 @@ import '../../model/saving_goal.dart';
 import '../../model/transaction.dart';
 import '../../service/saving_goal_service.dart';
 import '../../service/transaction_service.dart';
-import '../../service/wallet_service.dart';
 
 class ReportScreen extends StatelessWidget {
   const ReportScreen({
-    required this.walletService,
     required this.transactionService,
     required this.savingGoalService,
     super.key,
   });
 
-  final WalletService walletService;
   final TransactionService transactionService;
   final SavingGoalService savingGoalService;
 
@@ -37,7 +34,6 @@ class ReportScreen extends StatelessWidget {
 
     final monthBars = <Widget>[];
     final monthLabels = <Widget>[];
-    final monthTotals = <Widget>[];
     for (final month in months) {
       monthBars.add(_monthBars(month, axisMaximum));
       monthLabels.add(
@@ -49,7 +45,6 @@ class ReportScreen extends StatelessWidget {
           ),
         ),
       );
-      monthTotals.add(_monthTotals(month));
     }
 
     const categoryColors = [
@@ -85,17 +80,9 @@ class ReportScreen extends StatelessWidget {
           const SizedBox(height: 8),
           Row(
             children: [
-              _summary(
-                'Total Income',
-                income,
-                const Color(0xFF21866A),
-              ),
+              _summary('Total Income', income, const Color(0xFF21866A)),
               const SizedBox(width: 8),
-              _summary(
-                'Total Expense',
-                expenses,
-                const Color(0xFFD66A55),
-              ),
+              _summary('Total Expense', expenses, const Color(0xFFD66A55)),
             ],
           ),
           const SizedBox(height: 10),
@@ -105,7 +92,7 @@ class ReportScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Card(
-            color: const Color(0xFFE6E8E7),
+            color: const Color.fromARGB(255, 254, 255, 254),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
@@ -125,7 +112,7 @@ class ReportScreen extends StatelessWidget {
                     children: [
                       SizedBox(
                         width: 36,
-                        height: 112,
+                        height: 192,
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           crossAxisAlignment: CrossAxisAlignment.end,
@@ -142,7 +129,7 @@ class ReportScreen extends StatelessWidget {
                         child: Column(
                           children: [
                             SizedBox(
-                              height: 112,
+                              height: 192,
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: monthBars,
@@ -155,48 +142,27 @@ class ReportScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const Divider(height: 20),
-                  Row(
-                    children: [
-                      const SizedBox(width: 34),
-                      Expanded(
-                        child: Text(
-                          'Income',
-                          style: TextStyle(
-                            color: Color(0xFF21866A),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: Text(
-                          'Expense',
-                          style: TextStyle(
-                            color: Color(0xFFD66A55),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  ...monthTotals,
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 10),
-          const Text(
-            'Expense By category',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 14, 4, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Expense By category',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 8),
+                if (expensesByCategory.isEmpty)
+                  const Text('No expenses recorded this month.')
+                else
+                  ...categoryRows,
+              ],
+            ),
           ),
-          if (expensesByCategory.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
-              child: Text('No expenses recorded this month.'),
-            )
-          else ...categoryRows,
           const SizedBox(height: 8),
           const Text(
             'Saving Goal Summarize',
@@ -204,11 +170,7 @@ class ReportScreen extends StatelessWidget {
           ),
           Row(
             children: [
-              _goalCount(
-                'Completed',
-                GoalStatus.completed,
-                goals.length,
-              ),
+              _goalCount('Completed', GoalStatus.completed, goals.length),
               const SizedBox(width: 8),
               _goalCount(
                 'Not completed',
@@ -216,10 +178,6 @@ class ReportScreen extends StatelessWidget {
                 goals.length,
               ),
             ],
-          ),
-          Text(
-            'Total Wallet Balance: \$${_totalBalance().toStringAsFixed(2)}',
-            textAlign: TextAlign.center,
           ),
         ],
       ),
@@ -259,13 +217,9 @@ class ReportScreen extends StatelessWidget {
     ),
   );
 
-  Widget _goalCount(
-    String title,
-    GoalStatus status,
-    int total,
-  ) => Expanded(
+  Widget _goalCount(String title, GoalStatus status, int total) => Expanded(
     child: Card(
-      color: const Color(0xFFE6E8E7),
+      color: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: SizedBox(
         height: 64,
@@ -290,22 +244,46 @@ class ReportScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
-            child: Container(
-              height: maximum == 0 ? 0 : month.income / maximum * 100,
-              color: const Color(0xFF62B693),
-            ),
+            child: _labeledBar(month.income, maximum, const Color(0xFF62B693)),
           ),
           const SizedBox(width: 3),
           Expanded(
-            child: Container(
-              height: maximum == 0 ? 0 : month.expense / maximum * 100,
-              color: const Color(0xFFE78383),
-            ),
+            child: _labeledBar(month.expense, maximum, const Color(0xFFE78383)),
           ),
         ],
       ),
     ),
   );
+
+  Widget _labeledBar(double amount, double maximum, Color color) => Column(
+    mainAxisAlignment: MainAxisAlignment.end,
+    children: [
+      SizedBox(
+        height: 18,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            _compactAmount(amount),
+            style: TextStyle(
+              color: color,
+              fontSize: 9,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 2),
+      Container(
+        height: maximum == 0 ? 0 : amount / maximum * 160,
+        color: color,
+      ),
+    ],
+  );
+
+  String _compactAmount(double amount) {
+    if (amount >= 1000) return '\$${(amount / 1000).toStringAsFixed(1)}k';
+    return '\$${amount.toStringAsFixed(0)}';
+  }
 
   String _axisLabel(double amount) {
     if (amount >= 1000) {
@@ -314,39 +292,6 @@ class ReportScreen extends StatelessWidget {
     }
     return amount.toStringAsFixed(0);
   }
-
-  Widget _monthTotals(_Month month) => Padding(
-    padding: const EdgeInsets.only(top: 4),
-    child: Row(
-      children: [
-        SizedBox(
-          width: 34,
-          child: Text(
-            month.label,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-          ),
-        ),
-        Expanded(
-          child: Text(
-            '\$${month.income.toStringAsFixed(0)}',
-            style: const TextStyle(
-              color: Color(0xFF21866A),
-              fontSize: 11,
-            ),
-          ),
-        ),
-        Expanded(
-          child: Text(
-            '\$${month.expense.toStringAsFixed(0)}',
-            style: const TextStyle(
-              color: Color(0xFFD66A55),
-              fontSize: 11,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
 
   Widget _categoryRow(String category, double percent, Color color) => Padding(
     padding: const EdgeInsets.only(top: 6, bottom: 4),
@@ -387,7 +332,7 @@ class ReportScreen extends StatelessWidget {
           transaction.createdAt.year != now.year) {
         continue;
       }
-      final category = transaction.category?.name ?? 'Other';
+      final category = transaction.category?.label ?? 'Other';
       totals.update(
         category,
         (total) => total + transaction.amount,
@@ -396,11 +341,6 @@ class ReportScreen extends StatelessWidget {
     }
     return totals;
   }
-
-  double _totalBalance() => walletService.getAllWallets().fold<double>(
-    0,
-    (total, wallet) => total + wallet.currentBalance,
-  );
 
   String _monthName(int month) {
     const names = [

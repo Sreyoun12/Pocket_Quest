@@ -44,12 +44,10 @@ class _PocketQuestShellState extends State<PocketQuestShell> {
       WalletScreen(
         walletService: _data.walletService,
         transactionService: _data.transactionService,
-        categoryService: _data.categoryService,
         onChanged: _refresh,
         onTabSelected: _selectTab,
       ),
       ReportScreen(
-        walletService: _data.walletService,
         transactionService: _data.transactionService,
         savingGoalService: _data.savingGoalService,
       ),

@@ -18,8 +18,8 @@ void main() {
       currentBalance: 200,
       virtualBalance: 200,
     );
-    food = Category(id: 1, name: 'Food');
-    salary = Category(id: 2, name: 'Salary');
+    food = Category.food;
+    salary = Category.salary;
   });
 
   group('Add Transaction', () {
@@ -84,22 +84,6 @@ void main() {
           throwsException,
         );
       }
-    });
-
-    test('should reject empty categories', () {
-      expect(
-        () => service.addTransaction(
-          transaction: Transaction(
-            id: 1,
-            name: 'Lunch',
-            amount: 30,
-            transactionType: TransactionType.expense,
-            category: Category(name: ' '),
-            sourceWallet: wallet,
-          ),
-        ),
-        throwsException,
-      );
     });
 
     test('should reject duplicate transaction IDs', () {
@@ -294,7 +278,7 @@ void main() {
       );
 
       expect(service.viewAllTransactions().first.name, 'Dinner');
-      expect(service.viewAllTransactions().first.category?.name, 'Salary');
+      expect(service.viewAllTransactions().first.category?.label, 'Salary');
     });
 
     test('should reject invalid update names', () {
@@ -445,11 +429,11 @@ void main() {
       );
 
       expect(
-        service.viewTransactionsByCategory(categoryName: ' food '),
+        service.viewTransactionsByCategory(category: Category.food),
         hasLength(1),
       );
       expect(
-        service.viewTransactionsByCategory(categoryName: ' salary '),
+        service.viewTransactionsByCategory(category: Category.salary),
         isEmpty,
       );
     });
@@ -467,16 +451,12 @@ void main() {
       );
 
       expect(
-        service.viewIncomeByCategory(categoryName: ' salary '),
+        service.viewIncomeByCategory(category: Category.salary),
         hasLength(1),
       );
       expect(
-        service.viewTransfersByCategory(categoryName: ' salary '),
+        service.viewTransfersByCategory(category: Category.salary),
         isEmpty,
-      );
-      expect(
-        () => service.viewTransactionsByCategory(categoryName: ' '),
-        throwsException,
       );
     });
   });

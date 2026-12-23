@@ -19,7 +19,6 @@ class SimpleInput {
   final Wallet? wallet;
 }
 
-
 Future<SimpleInput?> showSimpleInputDialog(
   BuildContext context, {
   required String title,
@@ -29,7 +28,7 @@ Future<SimpleInput?> showSimpleInputDialog(
   String? noteLabel,
   bool allowZero = false,
   List<Category> categories = const [],
-  String? defaultCategoryName,
+  Category? defaultCategory,
   List<Wallet> wallets = const [],
 }) {
   return showDialog<SimpleInput>(
@@ -42,7 +41,7 @@ Future<SimpleInput?> showSimpleInputDialog(
       noteLabel: noteLabel,
       allowZero: allowZero,
       categories: categories,
-      defaultCategoryName: defaultCategoryName,
+      defaultCategory: defaultCategory,
       wallets: wallets,
     ),
   );
@@ -57,7 +56,7 @@ class _SimpleInputDialog extends StatefulWidget {
     required this.noteLabel,
     required this.allowZero,
     required this.categories,
-    required this.defaultCategoryName,
+    required this.defaultCategory,
     required this.wallets,
   });
 
@@ -68,7 +67,7 @@ class _SimpleInputDialog extends StatefulWidget {
   final String? noteLabel;
   final bool allowZero;
   final List<Category> categories;
-  final String? defaultCategoryName;
+  final Category? defaultCategory;
   final List<Wallet> wallets;
 
   @override
@@ -91,12 +90,7 @@ class _SimpleInputDialogState extends State<_SimpleInputDialog> {
       _wallet = widget.wallets.first;
     }
 
-    for (final category in widget.categories) {
-      if (category.name == widget.defaultCategoryName) {
-        _category = category;
-        break;
-      }
-    }
+    _category = widget.defaultCategory;
   }
 
   @override
@@ -171,7 +165,7 @@ class _SimpleInputDialogState extends State<_SimpleInputDialog> {
                     .map(
                       (category) => DropdownMenuItem(
                         value: category,
-                        child: Text(category.name),
+                        child: Text(category.label),
                       ),
                     )
                     .toList(),
