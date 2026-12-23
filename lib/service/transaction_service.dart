@@ -114,6 +114,7 @@ class TransactionService {
     }
 
     oldTransaction.name = transaction.name.trim();
+    oldTransaction.note = transaction.note?.trim();
     oldTransaction.category = transaction.category;
     oldTransaction.updatedAt = DateTime.now();
   }

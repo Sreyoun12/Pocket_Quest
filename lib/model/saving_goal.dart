@@ -3,6 +3,7 @@ enum GoalStatus { completed, notCompleted }
 class SavingGoal {
   int? id;
   String name;
+  String? note;
   double currentBalance;
   double targetAmount;
 
@@ -11,6 +12,7 @@ class SavingGoal {
   SavingGoal({
     this.id,
     required this.name,
+    this.note,
     this.currentBalance = 0,
     required this.targetAmount,
     this.status = GoalStatus.notCompleted,

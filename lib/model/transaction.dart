@@ -8,6 +8,7 @@ enum TransactionType { income, transfer, expense }
 class Transaction {
   final int? id;
   String name;
+  String? note;
   double amount;
   final TransactionType transactionType;
   Category? category;
@@ -22,6 +23,7 @@ class Transaction {
   Transaction({
     this.id,
     required this.name,
+    this.note,
     required this.amount,
     required this.transactionType,
     this.category,

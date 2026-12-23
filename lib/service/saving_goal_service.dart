@@ -76,6 +76,7 @@ class SavingGoalService {
 
     // Update goal
     oldGoal.name = goal.name.trim();
+    oldGoal.note = goal.note?.trim();
     oldGoal.targetAmount = goal.targetAmount;
   }
 
