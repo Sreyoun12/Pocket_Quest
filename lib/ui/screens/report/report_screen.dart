@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../model/saving_goal.dart';
-import '../../model/transaction.dart';
-import '../../service/saving_goal_service.dart';
-import '../../service/transaction_service.dart';
+import '../../../model/saving_goal.dart';
+import '../../../model/transaction.dart';
+import '../../../service/saving_goal_service.dart';
+import '../../../service/transaction_service.dart';
+import 'monthly_comparison_chart.dart';
 
 class ReportScreen extends StatelessWidget {
   const ReportScreen({
@@ -23,29 +24,6 @@ class ReportScreen extends StatelessWidget {
     final expensesByCategory = _expensesByCategory(now);
     final goals = savingGoalService.viewAllSavingGoal();
     final months = _lastSixMonths(now);
-    var maxAmount = 0.0;
-    for (final month in months) {
-      if (month.income > maxAmount) maxAmount = month.income;
-      if (month.expense > maxAmount) maxAmount = month.expense;
-    }
-    final axisMaximum = maxAmount == 0
-        ? 500.0
-        : (maxAmount / 500).ceil() * 500.0;
-
-    final monthBars = <Widget>[];
-    final monthLabels = <Widget>[];
-    for (final month in months) {
-      monthBars.add(_monthBars(month, axisMaximum));
-      monthLabels.add(
-        Expanded(
-          child: Text(
-            month.label,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 10),
-          ),
-        ),
-      );
-    }
 
     const categoryColors = [
       Color(0xFF176B58),
@@ -54,6 +32,7 @@ class ReportScreen extends StatelessWidget {
       Color(0xFFCC9B56),
       Color(0xFF8A7AA8),
     ];
+
     final categoryRows = <Widget>[];
     var categoryIndex = 0;
     for (final entry in expensesByCategory.entries) {
@@ -91,61 +70,7 @@ class ReportScreen extends StatelessWidget {
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
-          Card(
-            color: const Color.fromARGB(255, 254, 255, 254),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      _legendDot(const Color(0xFF62B693), 'Income'),
-                      const SizedBox(width: 12),
-                      _legendDot(const Color(0xFFE78383), 'Expense'),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: 36,
-                        height: 192,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(_axisLabel(axisMaximum)),
-                            Text(_axisLabel(axisMaximum / 2)),
-                            Text(_axisLabel(axisMaximum / 4)),
-                            const Text('0'),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            SizedBox(
-                              height: 192,
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: monthBars,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Row(children: monthLabels),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
+          MonthlyComparisonChart(months: months),
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 14, 4, 16),
             child: Column(
@@ -183,14 +108,6 @@ class ReportScreen extends StatelessWidget {
       ),
     );
   }
-
-  Widget _legendDot(Color color, String label) => Row(
-    children: [
-      Container(width: 10, height: 10, color: color),
-      const SizedBox(width: 5),
-      Text(label, style: const TextStyle(fontSize: 11)),
-    ],
-  );
 
   Widget _summary(String title, double amount, Color color) => Expanded(
     child: Card(
@@ -237,62 +154,6 @@ class ReportScreen extends StatelessWidget {
     ),
   );
 
-  Widget _monthBars(_Month month, double maximum) => Expanded(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 5),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: _labeledBar(month.income, maximum, const Color(0xFF62B693)),
-          ),
-          const SizedBox(width: 3),
-          Expanded(
-            child: _labeledBar(month.expense, maximum, const Color(0xFFE78383)),
-          ),
-        ],
-      ),
-    ),
-  );
-
-  Widget _labeledBar(double amount, double maximum, Color color) => Column(
-    mainAxisAlignment: MainAxisAlignment.end,
-    children: [
-      SizedBox(
-        height: 18,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            _compactAmount(amount),
-            style: TextStyle(
-              color: color,
-              fontSize: 9,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ),
-      const SizedBox(height: 2),
-      Container(
-        height: maximum == 0 ? 0 : amount / maximum * 160,
-        color: color,
-      ),
-    ],
-  );
-
-  String _compactAmount(double amount) {
-    if (amount >= 1000) return '\$${(amount / 1000).toStringAsFixed(1)}k';
-    return '\$${amount.toStringAsFixed(0)}';
-  }
-
-  String _axisLabel(double amount) {
-    if (amount >= 1000) {
-      final thousands = amount / 1000;
-      return '${thousands.toStringAsFixed(thousands == thousands.round() ? 0 : 1)}k';
-    }
-    return amount.toStringAsFixed(0);
-  }
-
   Widget _categoryRow(String category, double percent, Color color) => Padding(
     padding: const EdgeInsets.only(top: 6, bottom: 4),
     child: Column(
@@ -313,15 +174,19 @@ class ReportScreen extends StatelessWidget {
     ),
   );
 
-  List<_Month> _lastSixMonths(DateTime now) {
-    return List.generate(6, (index) {
+  List<MonthlyComparisonMonth> _lastSixMonths(DateTime now) {
+    final months = <MonthlyComparisonMonth>[];
+    for (var index = 0; index < 6; index++) {
       final date = DateTime(now.year, now.month - 5 + index);
-      return _Month(
-        _monthName(date.month),
-        transactionService.getMonthlyIncome(date.month, date.year),
-        transactionService.getMonthlyExpense(date.month, date.year),
+      months.add(
+        MonthlyComparisonMonth(
+          label: _monthName(date.month),
+          income: transactionService.getMonthlyIncome(date.month, date.year),
+          expense: transactionService.getMonthlyExpense(date.month, date.year),
+        ),
       );
-    });
+    }
+    return months;
   }
 
   Map<String, double> _expensesByCategory(DateTime now) {
@@ -359,12 +224,4 @@ class ReportScreen extends StatelessWidget {
     ];
     return names[month - 1];
   }
-}
-
-class _Month {
-  const _Month(this.label, this.income, this.expense);
-
-  final String label;
-  final double income;
-  final double expense;
 }

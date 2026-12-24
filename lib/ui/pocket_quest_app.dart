@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'app_data.dart';
-import 'screens/goal_screen.dart';
-import 'screens/report_screen.dart';
-import 'screens/wallet_screen.dart';
-import 'theme.dart';
+import 'screens/goal/goal_screen.dart';
+import 'screens/report/report_screen.dart';
+import 'screens/wallet/wallet_screen.dart';
+import 'theme/theme.dart';
 import 'widgets/app_navigation_bar.dart';
 
 class PocketQuestApp extends StatelessWidget {
