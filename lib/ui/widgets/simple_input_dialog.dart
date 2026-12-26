@@ -147,10 +147,10 @@ class _SimpleInputDialogState extends State<_SimpleInputDialog> {
                 decimal: true,
               ),
               validator: (value) {
-                final number = double.tryParse(value?.trim() ?? '');
-                if (number == null ||
-                    !number.isFinite ||
-                    (widget.allowZero ? number < 0 : number <= 0)) {
+                final amount = double.tryParse(value?.trim() ?? '');
+                if (amount == null ||
+                    !amount.isFinite ||
+                    (widget.allowZero ? amount < 0 : amount <= 0)) {
                   return 'Enter a valid amount';
                 }
                 return null;

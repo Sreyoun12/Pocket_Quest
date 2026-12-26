@@ -4,6 +4,7 @@ import '../../../model/saving_goal.dart';
 import '../../../model/transaction.dart';
 import '../../../service/saving_goal_service.dart';
 import '../../../service/transaction_service.dart';
+import '../../widgets/summary_card.dart';
 import 'monthly_comparison_chart.dart';
 
 class ReportScreen extends StatelessWidget {
@@ -110,9 +111,7 @@ class ReportScreen extends StatelessWidget {
   }
 
   Widget _summary(String title, double amount, Color color) => Expanded(
-    child: Card(
-      color: const Color(0xFFE6E8E7),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    child: SummaryCard(
       child: SizedBox(
         height: 92,
         child: Column(

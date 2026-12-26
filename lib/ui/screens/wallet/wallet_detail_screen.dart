@@ -7,6 +7,7 @@ import '../../../service/transaction_service.dart';
 import '../../widgets/app_navigation_bar.dart';
 import '../../widgets/simple_input_dialog.dart';
 import '../../widgets/show_error_message.dart';
+import '../../widgets/summary_card.dart';
 import 'wallet_history_screen.dart';
 import 'wallet_transaction_widgets.dart';
 
@@ -122,9 +123,7 @@ class _WalletDetailScreenState extends State<WalletDetailScreen> {
   }
 
   Widget _balance(String title, double amount) => Expanded(
-    child: Card(
-      color: const Color(0xFFE6E8E7),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    child: SummaryCard(
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
